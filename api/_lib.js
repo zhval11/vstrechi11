@@ -49,6 +49,12 @@ const utc = (day, hour) => {
   const [y, m, d] = day.split("-").map(Number);
   return new Date(Date.UTC(y, m - 1, d, hour - TZ_SHIFT));
 };
+// «плавающее» новосибирское время для событий с TZID/ctz
+const local = (day, hour) => {
+  const [y, m, d] = day.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d, hour)).toISOString().replace(/[-:]/g, "").replace(/\.\d+Z$/, "");
+};
+const title = (b) => `Встреча: ${b.name} (${whenText(b)} нск)`;
 const stamp = (dt) => dt.toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
 const actText = (b) => (b.act === "own" ? b.own || "Свой вариант" : ACT_RU[b.act] || "пока не решили");
 const whenText = (b) => `${b.time}:00` + (b.end ? `–${b.end}:00` : "");
@@ -58,25 +64,27 @@ const dayText = (day) =>
 function gcal(b) {
   const p = new URLSearchParams({
     action: "TEMPLATE",
-    text: "Встреча: " + b.name,
-    dates: stamp(utc(b.day, b.time)) + "/" + stamp(utc(b.day, endOf(b))),
-    details: actText(b),
+    text: title(b),
+    dates: local(b.day, b.time) + "/" + local(b.day, endOf(b)),
+    ctz: "Asia/Novosibirsk",
+    details: actText(b) + "\nВремя новосибирское (UTC+7)",
   });
   return "https://calendar.google.com/calendar/render?" + p;
 }
 
 const esc = (s) => String(s).replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
 function ics(books) {
-  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//vstrechi//RU", "CALSCALE:GREGORIAN", "X-WR-CALNAME:Встречи в Новосибирске", "X-WR-TIMEZONE:Asia/Novosibirsk"];
+  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//vstrechi//RU", "CALSCALE:GREGORIAN", "X-WR-CALNAME:Встречи в Новосибирске", "X-WR-TIMEZONE:Asia/Novosibirsk",
+    "BEGIN:VTIMEZONE", "TZID:Asia/Novosibirsk", "BEGIN:STANDARD", "DTSTART:19700101T000000", "TZOFFSETFROM:+0700", "TZOFFSETTO:+0700", "TZNAME:+07", "END:STANDARD", "END:VTIMEZONE"];
   const now = stamp(new Date());
   for (const b of books) {
     lines.push(
       "BEGIN:VEVENT",
       `UID:vstrechi-${b.id}@vstrechi`,
       `DTSTAMP:${now}`,
-      `DTSTART:${stamp(utc(b.day, b.time))}`,
-      `DTEND:${stamp(utc(b.day, endOf(b)))}`,
-      `SUMMARY:${esc("Встреча: " + b.name)}`,
+      `DTSTART;TZID=Asia/Novosibirsk:${local(b.day, b.time)}`,
+      `DTEND;TZID=Asia/Novosibirsk:${local(b.day, endOf(b))}`,
+      `SUMMARY:${esc(title(b))}`,
       `DESCRIPTION:${esc(actText(b))}`,
       "END:VEVENT"
     );
