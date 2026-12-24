@@ -430,6 +430,7 @@ function owner(){
  h+=`<div class="sec meta">${marked.map(d=>`${long(d)}: ${d in state.blocked?"весь день закрыт":(state.closed[d]||[]).length?"закрыто "+[...state.closed[d]].sort((a,b)=>a-b).map(t=>t+":00").join(", "):"открыт"}${state.notes[d]?" ("+esc(state.notes[d])+")":""}`).join("<br>")}</div>`;
  h+=`<div class="sec"><h2>Даты каникул</h2><div class="row"><label>С<input type="date" id="from" value="${state.from}"></label><label>По<input type="date" id="to" value="${state.to}"></label><button class="primary" data-range>Сохранить</button></div><div class="err" role="alert">${msg}</div></div>`;
  if(icsUrl){const full=location.origin+icsUrl;h+=`<div class="sec"><h2>Выгрузка в Google Календарь</h2><p><a href="${icsUrl}" download="vstrechi.ics">Скачать все записи (.ics)</a></p><p class="meta">Или подписаться: Google Календарь → «Другие календари» → «Из URL» → вставить ссылку. Google обновляет такие календари раз в несколько часов, для срочных записей есть ссылка у каждой записи слева.</p><div class="row"><input readonly value="${esc(full)}" aria-label="Ссылка на календарь" onfocus="this.select()"><button data-copy="${esc(full)}">Скопировать</button></div></div>`}
+ if(online&&admPw)h+=`<div class="sec"><h2>Уведомления</h2><p><button data-test>Отправить тестовое уведомление</button></p><p class="meta" id="testres" role="status"></p></div>`;
  else if(!online)h+=`<div class="sec meta">Нет связи с сервером: настройки сохраняются только в этом браузере.</div>`;
  $("main").innerHTML=h;
  const list=[...state.books].sort((a,b)=>a.day.localeCompare(b.day)||a.time-b.time);
@@ -650,6 +651,7 @@ document.addEventListener("click",e=>{
  if(wb){if(wb.matches(":last-child"))bonk(document.querySelector(".win"));else say(L.unfinished);return}
  const b=e.target.closest("button");if(!b)return;
  const x=b.dataset;
+ if("test" in x){const o=$("testres");o.textContent="Отправляю…";api({a:"atest",pw:admPw}).then(j=>{o.textContent=(j.tg===true?"Telegram: отправлено, проверь бота. ":j.tg?"Telegram: "+j.tg+". ":"")+(j.ntfy===true?"ntfy: отправлено.":j.ntfy?"ntfy: ошибка.":"")}).catch(()=>{o.textContent="Нет связи с сервером."});return}
  if(x.copy){try{navigator.clipboard.writeText(x.copy);say("Ссылка скопирована")}catch(e){}return}
  if(x.act){f.act=f.act===x.act?null:x.act;msg="";if(f.act)say(SAY[f.act]);render();if(f.act==="own"&&$("own"))$("own").focus();return}
  if(b.id==="pwr"){pOff?powerOn():powerOff();return}

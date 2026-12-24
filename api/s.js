@@ -125,6 +125,11 @@ module.exports = async (req, res) => {
       return res.json({ ok: true });
     }
 
+    if (b.a === "atest") {
+      const [tg, ntfy] = await L.notify("Проверка уведомлений", "Если ты это видишь, всё настроено правильно.");
+      return res.json({ tg, ntfy });
+    }
+
     if (b.a === "adel") {
       s.books = s.books.filter((x) => x.id !== Number(b.id));
       await L.save(s);

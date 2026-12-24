@@ -88,7 +88,7 @@ function ics(books) {
 // уведомления: Telegram-бот (TELEGRAM_BOT_TOKEN + TELEGRAM_CHAT_ID) и/или ntfy (NTFY_TOPIC)
 async function viaTelegram(title, message, b) {
   const token = process.env.TELEGRAM_BOT_TOKEN, chat = process.env.TELEGRAM_CHAT_ID;
-  if (!token || !chat) return false;
+  if (!token || !chat) return "не заданы TELEGRAM_BOT_TOKEN и/или TELEGRAM_CHAT_ID (или не сделан Redeploy после их добавления)";
   const base = (process.env.TELEGRAM_API_URL || "https://api.telegram.org").replace(/\/$/, "");
   const body = { chat_id: chat, text: title + "\n" + message, disable_web_page_preview: true };
   if (b) body.reply_markup = { inline_keyboard: [[{ text: "В Google Календарь", url: gcal(b) }]] };
@@ -99,14 +99,19 @@ async function viaTelegram(title, message, b) {
       body: JSON.stringify(body),
       signal: AbortSignal.timeout(5000),
     });
-    return r.ok;
+    if (r.ok) return true;
+    let d = "";
+    try { d = (await r.json()).description || ""; } catch (e) {}
+    console.error("telegram", r.status, d);
+    return "Telegram ответил " + r.status + ": " + d;
   } catch (e) {
-    return false;
+    console.error("telegram", e);
+    return "не удалось связаться с Telegram: " + e.message;
   }
 }
 async function viaNtfy(title, message, b) {
   const topic = process.env.NTFY_TOPIC;
-  if (!topic) return false;
+  if (!topic) return null;
   const base = (process.env.NTFY_URL || "https://ntfy.sh").replace(/\/$/, "");
   const body = { topic, title, message, tags: ["calendar"], priority: 4 };
   if (b) body.actions = [{ action: "view", label: "В Google Календарь", url: gcal(b) }];
