@@ -85,8 +85,26 @@ function ics(books) {
   return lines.join("\r\n") + "\r\n";
 }
 
-// push-уведомление через ntfy (приложение ntfy на телефоне, тема = NTFY_TOPIC)
-async function notify(title, message, b) {
+// уведомления: Telegram-бот (TELEGRAM_BOT_TOKEN + TELEGRAM_CHAT_ID) и/или ntfy (NTFY_TOPIC)
+async function viaTelegram(title, message, b) {
+  const token = process.env.TELEGRAM_BOT_TOKEN, chat = process.env.TELEGRAM_CHAT_ID;
+  if (!token || !chat) return false;
+  const base = (process.env.TELEGRAM_API_URL || "https://api.telegram.org").replace(/\/$/, "");
+  const body = { chat_id: chat, text: title + "\n" + message, disable_web_page_preview: true };
+  if (b) body.reply_markup = { inline_keyboard: [[{ text: "В Google Календарь", url: gcal(b) }]] };
+  try {
+    const r = await fetch(`${base}/bot${token}/sendMessage`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(5000),
+    });
+    return r.ok;
+  } catch (e) {
+    return false;
+  }
+}
+async function viaNtfy(title, message, b) {
   const topic = process.env.NTFY_TOPIC;
   if (!topic) return false;
   const base = (process.env.NTFY_URL || "https://ntfy.sh").replace(/\/$/, "");
@@ -99,5 +117,6 @@ async function notify(title, message, b) {
     return false;
   }
 }
+const notify = (title, message, b) => Promise.all([viaTelegram(title, message, b), viaNtfy(title, message, b)]);
 
 module.exports = { ACTS, load, save, checkPw, icsKey, ics, gcal, notify, endOf, actText, whenText, dayText };
