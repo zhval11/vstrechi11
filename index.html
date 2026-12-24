@@ -434,7 +434,7 @@ function owner(){
  else if(!online)h+=`<div class="sec meta">Нет связи с сервером: настройки сохраняются только в этом браузере.</div>`;
  $("main").innerHTML=h;
  const list=[...state.books].sort((a,b)=>a.day.localeCompare(b.day)||a.time-b.time);
- $("side").innerHTML=`<h1>Админка</h1><h2>Записи (${list.length})</h2>`+(list.length?list.map(b=>`<div class="card"><div class="head">${badge(b.name,"av")}<b>${esc(b.name)}${b.others?" + "+esc(b.others):""}</b></div>${long(b.day)}, ${when(b)}<br><span class="meta">${esc(actText(b))}${b.place?" · "+esc(b.place):""}</span><br><a href="${gcal(b)}" target="_blank" rel="noopener">В Google Календарь</a> <button data-cancel="${b.id}">Отменить</button></div>`).join(""):"<p>Пока никто не записался.</p>");
+ $("side").innerHTML=`<h1>Админка</h1><h2>Записи (${list.length}) ${online&&admPw?`<button data-refresh>Обновить</button>`:""}</h2>`+(list.length?list.map(b=>`<div class="card"><div class="head">${badge(b.name,"av")}<b>${esc(b.name)}${b.others?" + "+esc(b.others):""}</b></div>${long(b.day)}, ${when(b)}<br><span class="meta">${esc(actText(b))}${b.place?" · "+esc(b.place):""}</span><br><a href="${gcal(b)}" target="_blank" rel="noopener">В Google Календарь</a> <button data-cancel="${b.id}">Отменить</button></div>`).join(""):"<p>Пока никто не записался.</p>");
 }
 async function submit(){
  if(busy)return;busy=true;
@@ -652,12 +652,13 @@ document.addEventListener("click",e=>{
  const b=e.target.closest("button");if(!b)return;
  const x=b.dataset;
  if("test" in x){const o=$("testres");o.textContent="Отправляю…";api({a:"atest",pw:admPw}).then(j=>{o.textContent=(j.tg===true?"Telegram: отправлено, проверь бота. ":j.tg?"Telegram: "+j.tg+". ":"")+(j.ntfy===true?"ntfy: отправлено.":j.ntfy?"ntfy: ошибка.":"")}).catch(()=>{o.textContent="Нет связи с сервером."});return}
+ if("refresh" in x){sync(true);return}
  if(x.copy){try{navigator.clipboard.writeText(x.copy);say("Ссылка скопирована")}catch(e){}return}
  if(x.act){f.act=f.act===x.act?null:x.act;msg="";if(f.act)say(SAY[f.act]);render();if(f.act==="own"&&$("own"))$("own").focus();return}
  if(b.id==="pwr"){pOff?powerOn():powerOff();return}
  if(b.id==="pwok"){tryPw();return}
  if(b.id==="pwno"||b.id==="pwx"){$("pwd").close();return}
- if(b.id==="tOwner"&&!admOk()){openPw();return}
+ if(b.id==="tOwner"&&(!admOk()||(online&&!admPw))){openPw();return}
  if(b.id==="startBtn"){say(L.start);return}
  if(b.id==="mute"){muted=!muted;try{localStorage.setItem("vstrechi-mute",muted?"1":"0")}catch(e){}paintMute();return}
  if(b.id==="tPhone"){const on=document.body.classList.toggle("phone");b.setAttribute("aria-pressed",on);fitScreen();return}
