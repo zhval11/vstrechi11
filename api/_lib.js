@@ -1,0 +1,103 @@
+// Общий код для функций Vercel: хранилище (Upstash Redis по REST), пароль, время, календарь.
+const crypto = require("crypto");
+
+const KEY = "vstrechi:state";
+const ACTS = ["bar", "food", "sport", "home", "own"];
+const ACT_RU = { bar: "Сходить в бар", food: "Покушать где-то", sport: "Спорт", home: "Пригласить в гости", own: "Свой вариант" };
+const TZ_SHIFT = 7; // Новосибирск, UTC+7, без перехода на летнее время
+
+const DEFAULTS = () => ({
+  from: "2027-01-06",
+  to: "2027-01-12",
+  blocked: {},
+  closed: { "2027-01-10": [11, 12, 13, 14, 15, 16, 17, 18, 19, 20] },
+  notes: {},
+  books: [],
+  next: 1,
+});
+
+async function kv(cmd) {
+  const url = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
+  const token = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
+  if (!url || !token) throw new Error("storage-not-configured");
+  const r = await fetch(url, {
+    method: "POST",
+    headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+    body: JSON.stringify(cmd),
+  });
+  if (!r.ok) throw new Error("storage-" + r.status);
+  return (await r.json()).result;
+}
+
+async function load() {
+  const v = await kv(["GET", KEY]);
+  return v ? { ...DEFAULTS(), ...JSON.parse(v) } : DEFAULTS();
+}
+const save = (s) => kv(["SET", KEY, JSON.stringify(s)]);
+
+const sha = (s) => crypto.createHash("sha256").update(s).digest();
+function checkPw(pw) {
+  const real = process.env.ADMIN_PASSWORD;
+  if (!real || typeof pw !== "string") return false;
+  return crypto.timingSafeEqual(sha(pw), sha(real));
+}
+// ссылка на календарь-подписку: ключ выводится из пароля, отдельной настройки не нужно
+const icsKey = () => sha("ics:" + (process.env.ADMIN_PASSWORD || "")).toString("hex").slice(0, 24);
+
+const endOf = (b) => b.end || b.time + 1;
+const utc = (day, hour) => {
+  const [y, m, d] = day.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d, hour - TZ_SHIFT));
+};
+const stamp = (dt) => dt.toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
+const actText = (b) => (b.act === "own" ? b.own || "Свой вариант" : ACT_RU[b.act] || "пока не решили");
+const whenText = (b) => `${b.time}:00` + (b.end ? `–${b.end}:00` : "");
+const dayText = (day) =>
+  new Date(day + "T12:00:00Z").toLocaleDateString("ru-RU", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" });
+
+function gcal(b) {
+  const p = new URLSearchParams({
+    action: "TEMPLATE",
+    text: "Встреча: " + b.name,
+    dates: stamp(utc(b.day, b.time)) + "/" + stamp(utc(b.day, endOf(b))),
+    details: actText(b),
+  });
+  return "https://calendar.google.com/calendar/render?" + p;
+}
+
+const esc = (s) => String(s).replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+function ics(books) {
+  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//vstrechi//RU", "CALSCALE:GREGORIAN", "X-WR-CALNAME:Встречи в Новосибирске", "X-WR-TIMEZONE:Asia/Novosibirsk"];
+  const now = stamp(new Date());
+  for (const b of books) {
+    lines.push(
+      "BEGIN:VEVENT",
+      `UID:vstrechi-${b.id}@vstrechi`,
+      `DTSTAMP:${now}`,
+      `DTSTART:${stamp(utc(b.day, b.time))}`,
+      `DTEND:${stamp(utc(b.day, endOf(b)))}`,
+      `SUMMARY:${esc("Встреча: " + b.name)}`,
+      `DESCRIPTION:${esc(actText(b))}`,
+      "END:VEVENT"
+    );
+  }
+  lines.push("END:VCALENDAR");
+  return lines.join("\r\n") + "\r\n";
+}
+
+// push-уведомление через ntfy (приложение ntfy на телефоне, тема = NTFY_TOPIC)
+async function notify(title, message, b) {
+  const topic = process.env.NTFY_TOPIC;
+  if (!topic) return false;
+  const base = (process.env.NTFY_URL || "https://ntfy.sh").replace(/\/$/, "");
+  const body = { topic, title, message, tags: ["calendar"], priority: 4 };
+  if (b) body.actions = [{ action: "view", label: "В Google Календарь", url: gcal(b) }];
+  try {
+    const r = await fetch(base, { method: "POST", body: JSON.stringify(body), signal: AbortSignal.timeout(4000) });
+    return r.ok;
+  } catch (e) {
+    return false;
+  }
+}
+
+module.exports = { ACTS, load, save, checkPw, icsKey, ics, gcal, notify, endOf, actText, whenText, dayText };

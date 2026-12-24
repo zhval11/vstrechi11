@@ -224,7 +224,57 @@ const HOURS=[11,12,13,14,15,16,17,18,19,20,21,22,23,24];
 const KEY="vstrechi-v4";
 let state={from:"2027-01-06",to:"2027-01-12",blocked:{},closed:{"2027-01-10":[11,12,13,14,15,16,17,18,19,20]},notes:{},colors:{},books:[],next:1};
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.books)state=s}catch(e){}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}queuePush()};
+let online=false,admPw="",icsUrl="",pushT=0,busy=false,lastSig="";
+try{admPw=sessionStorage.getItem("vstrechi-pw")||""}catch(e){}
+const TOKS="vstrechi-tok";let toks={};
+try{toks=JSON.parse(localStorage.getItem(TOKS))||{}}catch(e){}
+const saveToks=()=>{try{localStorage.setItem(TOKS,JSON.stringify(toks))}catch(e){}};
+async function api(body){
+ const r=await fetch("/api/s",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+ let j;try{j=await r.json()}catch(e){throw new Error("offline")}
+ if(r.status>=500)throw new Error("server");
+ return j;
+}
+const adminOn=()=>online&&view==="owner"&&!!admPw;
+async function sync(force){
+ if(busy||pushT)return;
+ try{
+  let j;
+  if(adminOn()){
+   j=await api({a:"aget",pw:admPw});
+   if(j.e==="auth"){admPw="";try{sessionStorage.removeItem("vstrechi-pw");sessionStorage.removeItem("vstrechi-adm")}catch(e){}view="friend";render();return}
+   icsUrl=j.ics;
+  }else j=await api({a:"get",tokens:toks});
+  if(j.e)throw new Error("bad");
+  online=true;
+  const sig=JSON.stringify(j);
+  if(!force&&sig===lastSig)return;
+  lastSig=sig;
+  const n=j.state;
+  state.from=n.from;state.to=n.to;state.blocked=n.blocked;state.closed=n.closed;
+  if(n.notes)state.notes=n.notes;
+  if(j.mine){
+   const m=new Map(n.books.map(b=>[b.id,b]));j.mine.forEach(b=>m.set(b.id,b));
+   state.books=[...m.values()];
+   mine=j.mine.map(b=>b.id);
+   for(const id of Object.keys(toks))if(!mine.includes(+id))delete toks[id];
+   saveToks();try{localStorage.setItem(MINE,JSON.stringify(mine))}catch(e){}
+  }else state.books=n.books;
+  const a=document.activeElement;
+  if(a&&a.tagName==="INPUT"&&a.type!=="checkbox")return;
+  render();
+ }catch(e){}
+}
+const queuePush=()=>{
+ if(!adminOn())return;
+ clearTimeout(pushT);
+ pushT=setTimeout(async()=>{
+  const patch={from:state.from,to:state.to,blocked:state.blocked,closed:state.closed,notes:state.notes};
+  try{await api({a:"aset",pw:admPw,patch})}catch(e){}
+  pushT=0;
+ },500);
+};
 const blank=()=>({name:"",others:"",act:null,own:"",day:null,time:null,end:null,place:""});
 const ME="vstrechi-me";
 let me="";
@@ -299,6 +349,9 @@ const taken=(d,h)=>shut(d,h)||booked(d,h);
 const free=d=>HOURS.some(h=>!taken(d,h));
 const span=(d,a,z)=>HOURS.filter(h=>h>=a&&h<z).every(h=>!taken(d,h));
 const when=b=>b.end?`${b.time}:00–${b.end}:00`:`${b.time}:00`;
+const utcOf=(d,h)=>{const [y,m,dd]=d.split("-").map(Number);return new Date(Date.UTC(y,m-1,dd,h-7))};
+const stampOf=t=>t.toISOString().replace(/[-:]/g,"").replace(/\.\d+/,"");
+const gcal=b=>"https://calendar.google.com/calendar/render?"+new URLSearchParams({action:"TEMPLATE",text:"Встреча: "+b.name,dates:stampOf(utcOf(b.day,b.time))+"/"+stampOf(utcOf(b.day,b.end||b.time+1)),details:actText(b)});
 const actText=b=>b.act==="own"?(b.own||"Свой вариант"):b.act?ACT[b.act]:"пока не решили";
 
 function color(name){
@@ -345,7 +398,7 @@ function nav(label,attr,dis){
 }
 function friend(){
  const n=myBooks().length;
- $("side").innerHTML=`<h1>Давай словимся на каникулах?</h1><p>Я прилетаю ${fmt(state.from,{day:"2-digit",month:"2-digit"})}. Хочу заранее распланировать все встречи, чтобы не тупить.</p>${n?`<button data-mine aria-pressed="${listing}">Мои записи (${n})</button>`:""}<p class="meta">Тестовая версия: записи пока сохраняются только в вашем браузере и до меня не доходят.</p>`;
+ $("side").innerHTML=`<h1>Давай словимся на каникулах?</h1><p>Я прилетаю ${fmt(state.from,{day:"2-digit",month:"2-digit"})}. Хочу заранее распланировать все встречи, чтобы не тупить.</p>${n?`<button data-mine aria-pressed="${listing}">Мои записи (${n})</button>`:""}${online?"":`<p class="meta">Нет связи с сервером: запись сохранится только в этом браузере и до меня не дойдёт.</p>`}`;
  if(listing){
   const list=myBooks();
   $("main").innerHTML=`<h2>Мои записи</h2>`+(list.length?list.map(b=>`<div class="card"><b>${long(b.day)}, ${when(b)}</b><br>${esc(b.name)}<br><span class="meta">${esc(actText(b))}</span><br><button data-change="${b.id}">Изменить</button> <button data-drop="${b.id}">${sure===b.id?"Точно отменить?":"Отменить встречу"}</button></div>`).join(""):"<p>Пока у тебя нет записей.</p>")+`<button data-back>Назад</button>`;
@@ -376,13 +429,35 @@ function owner(){
  const marked=days().filter(d=>d in state.blocked||(state.closed[d]||[]).length||state.notes[d]);
  h+=`<div class="sec meta">${marked.map(d=>`${long(d)}: ${d in state.blocked?"весь день закрыт":(state.closed[d]||[]).length?"закрыто "+[...state.closed[d]].sort((a,b)=>a-b).map(t=>t+":00").join(", "):"открыт"}${state.notes[d]?" ("+esc(state.notes[d])+")":""}`).join("<br>")}</div>`;
  h+=`<div class="sec"><h2>Даты каникул</h2><div class="row"><label>С<input type="date" id="from" value="${state.from}"></label><label>По<input type="date" id="to" value="${state.to}"></label><button class="primary" data-range>Сохранить</button></div><div class="err" role="alert">${msg}</div></div>`;
+ if(icsUrl){const full=location.origin+icsUrl;h+=`<div class="sec"><h2>Выгрузка в Google Календарь</h2><p><a href="${icsUrl}" download="vstrechi.ics">Скачать все записи (.ics)</a></p><p class="meta">Или подписаться: Google Календарь → «Другие календари» → «Из URL» → вставить ссылку. Google обновляет такие календари раз в несколько часов, для срочных записей есть ссылка у каждой записи слева.</p><div class="row"><input readonly value="${esc(full)}" aria-label="Ссылка на календарь" onfocus="this.select()"><button data-copy="${esc(full)}">Скопировать</button></div></div>`}
+ else if(!online)h+=`<div class="sec meta">Нет связи с сервером: настройки сохраняются только в этом браузере.</div>`;
  $("main").innerHTML=h;
  const list=[...state.books].sort((a,b)=>a.day.localeCompare(b.day)||a.time-b.time);
- $("side").innerHTML=`<h1>Админка</h1><h2>Записи (${list.length})</h2>`+(list.length?list.map(b=>`<div class="card"><div class="head">${badge(b.name,"av")}<b>${esc(b.name)}${b.others?" + "+esc(b.others):""}</b></div>${long(b.day)}, ${when(b)}<br><span class="meta">${esc(actText(b))}${b.place?" · "+esc(b.place):""}</span><br><button data-cancel="${b.id}">Отменить</button></div>`).join(""):"<p>Пока никто не записался.</p>");
+ $("side").innerHTML=`<h1>Админка</h1><h2>Записи (${list.length})</h2>`+(list.length?list.map(b=>`<div class="card"><div class="head">${badge(b.name,"av")}<b>${esc(b.name)}${b.others?" + "+esc(b.others):""}</b></div>${long(b.day)}, ${when(b)}<br><span class="meta">${esc(actText(b))}${b.place?" · "+esc(b.place):""}</span><br><a href="${gcal(b)}" target="_blank" rel="noopener">В Google Календарь</a> <button data-cancel="${b.id}">Отменить</button></div>`).join(""):"<p>Пока никто не записался.</p>");
+}
+async function submit(){
+ if(busy)return;busy=true;
+ const body={a:"book",id:editing||undefined,token:editing?toks[editing]:undefined,name:f.name.trim(),act:f.act,own:f.own.trim(),day:f.day,time:f.time,end:f.end};
+ try{
+  const j=await api(body);
+  if(j.e){
+   busy=false;await sync(true);busy=true;
+   if(j.e==="taken"){msg="Это время только что заняли, выбери другое.";step=2;f.time=f.end=null}
+   else if(j.e==="auth"){msg="Эту запись нельзя изменить с этого браузера."}
+   else msg="Не получилось записаться, попробуй ещё раз.";
+  }else{
+   const bk=j.booking;toks[bk.id]=bk.token;saveToks();
+   if(!mine.includes(bk.id))mine.push(bk.id);try{localStorage.setItem(MINE,JSON.stringify(mine))}catch(e){}
+   const {token,...pubb}=bk;state.books=[...state.books.filter(v=>v.id!==bk.id),pubb];
+   done={...pubb};editing=null;me=done.name;try{localStorage.setItem(ME,me)}catch(e){}say(L.book);
+  }
+ }catch(e){msg="Нет связи с сервером. Попробуй ещё раз."}
+ busy=false;render();
 }
 // coaching: hints on step 1, a short locked tutorial on step 2, a nudge on step 3 (first visit only)
 const TOUR="vstrechi-tour";
 let tour=true;try{tour=localStorage.getItem(TOUR)!=="1"}catch(e){}
+const firstVisit=tour;
 let coach={hl:"",lock:false},coT=[],coSig="",coFirst=true,seen={t2:false,f3:false};
 let spotRaf=0;
 function placeSpot(){
@@ -405,23 +480,34 @@ function armCoach(){
  const sig=step+"|"+(f.day||"")+"|"+(editing?"e":"");
  if(sig===coSig)return;
  coSig=sig;coT.forEach(clearTimeout);coT=[];coach.hl="";coach.lock=false;applyCoach();
- if(!tour||editing)return;
+ if(editing)return;
+ const k=tour?1:2.5;
  const ok=()=>view==="friend"&&!listing&&!done&&!pOff&&!$("pwd").open;
- const at=(ms,fn)=>coT.push(setTimeout(()=>{if(ok())fn()},ms));
+ const at=(ms,fn)=>coT.push(setTimeout(()=>{if(ok())fn()},ms*k));
  const show=(hl,text,ms)=>{coach.hl=hl;applyCoach();say(text,ms)};
  if(step===1){
   if(!f.day)at(coFirst?9000:7000,()=>show("#cal",L.hint1));
   else at(6000,()=>show("#nx",L.hint2));
   coFirst=false;
  }else if(step===2&&!seen.t2){
-  seen.t2=true;coach.lock=true;applyCoach();
-  at(400,()=>show("#times",L.t1,3000));
-  at(3500,()=>show("#rng",L.t2,3300));
-  coT.push(setTimeout(()=>{coach.hl="";coach.lock=false;applyCoach();try{localStorage.setItem(TOUR,"1")}catch(e){}},6900));
+  seen.t2=true;
+  if(firstVisit){
+   coach.lock=true;applyCoach();
+   at(400,()=>show("#times",L.t1,3000));
+   at(3500,()=>show("#rng",L.t2,3300));
+   coT.push(setTimeout(()=>{coach.hl="";coach.lock=false;tour=false;applyCoach();try{localStorage.setItem(TOUR,"1")}catch(e){}},6900));
+  }else{
+   at(4000,()=>{if(f.time===null)show("#times",L.t1,3000)});
+   at(8000,()=>{if(f.time===null)show("#rng",L.t2,3300)});
+  }
  }else if(step===3&&!seen.f3){
   seen.f3=true;
-  at(400,()=>show("#form",L.t3,4000));
-  at(4400,()=>{coach.hl="";applyCoach()});
+  if(firstVisit){
+   at(400,()=>show("#form",L.t3,4000));
+   at(4400,()=>{coach.hl="";applyCoach()});
+  }else{
+   at(4000,()=>{if(!f.name.trim()||!f.act){show("#form",L.t3,4000);coT.push(setTimeout(()=>{coach.hl="";applyCoach()},4400))}});
+  }
  }
 }
 // weather: Open-Meteo hourly forecast for central Novosibirsk, up to 16 days ahead
@@ -564,6 +650,7 @@ document.addEventListener("click",e=>{
  if(wb){if(wb.matches(":last-child"))bonk(document.querySelector(".win"));else say(L.unfinished);return}
  const b=e.target.closest("button");if(!b)return;
  const x=b.dataset;
+ if(x.copy){try{navigator.clipboard.writeText(x.copy);say("Ссылка скопирована")}catch(e){}return}
  if(x.act){f.act=f.act===x.act?null:x.act;msg="";if(f.act)say(SAY[f.act]);render();if(f.act==="own"&&$("own"))$("own").focus();return}
  if(b.id==="pwr"){pOff?powerOn():powerOff();return}
  if(b.id==="pwok"){tryPw();return}
@@ -589,7 +676,11 @@ document.addEventListener("click",e=>{
  }
  else if(x.drop){
   const id=+x.drop;
-  if(sure!==id)sure=id;else{state.books=state.books.filter(v=>v.id!==id);save();sure=null;say(L.cancel)}
+  if(sure!==id)sure=id;
+  else{
+   const tk=toks[id];state.books=state.books.filter(v=>v.id!==id);mine=mine.filter(v=>v!==id);sure=null;say(L.cancel);save();
+   if(online){delete toks[id];saveToks();api({a:"drop",id,token:tk}).then(()=>sync(true)).catch(()=>{})}
+  }
  }
  else if("again" in x)fresh();
  else if(x.day){f.day=x.day;f.time=f.end=null}
@@ -602,6 +693,7 @@ document.addEventListener("click",e=>{
   if(!f.day||f.time===null)msg="Выбери день и время.";
   else if(!f.name.trim())msg="Напиши, как тебя зовут.";
   else if(taken(f.day,f.time)||(f.end&&!span(f.day,f.time,f.end)))msg="Это время уже заняли, выбери другое.";
+  else if(online){submit();return}
   else{done={...f,place:f.place.trim(),id:editing||state.next++};
    state.books=[...state.books.filter(v=>v.id!==done.id),done];
    if(!mine.includes(done.id))mine.push(done.id);
@@ -616,9 +708,10 @@ document.addEventListener("click",e=>{
  else if(x.edit)edit=x.edit;
  else if(x.hour){const h=+x.hour,l=state.closed[edit]||[];state.closed[edit]=l.includes(h)?l.filter(v=>v!==h):[...l,h];save()}
  else if("whole" in x){edit in state.blocked?delete state.blocked[edit]:state.blocked[edit]=true;save()}
- else if(x.cancel){state.books=state.books.filter(v=>v.id!==+x.cancel);save()}
+ else if(x.cancel){state.books=state.books.filter(v=>v.id!==+x.cancel);if(adminOn())api({a:"adel",pw:admPw,id:+x.cancel}).catch(()=>{})}
  else return;
  render();
+ if(b.id==="tOwner"||b.id==="tFriend")sync(true);
 });
 for(const d of [$("pwd")])d.addEventListener("click",e=>{if(e.target!==e.currentTarget)return;const r=e.currentTarget.getBoundingClientRect();if(e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom)return;bonk(d)});
 // admin password (client-side only: keeps friends out of the tab, not real security)
@@ -626,8 +719,11 @@ const h53=(s,seed=0)=>{let a=0xdeadbeef^seed,b=0x41c6ce57^seed;for(let i=0,c;i<s
 const ADM=1666245587350184;
 const admOk=()=>{try{return sessionStorage.getItem("vstrechi-adm")==="1"}catch(e){return false}};
 function openPw(){const p=$("pwd");$("pw").value="";$("perr").textContent="";p.showModal();placeDialog(p);$("pw").focus()}
-function tryPw(){
- if(h53("vstrechi:"+$("pw").value)===ADM){try{sessionStorage.setItem("vstrechi-adm","1")}catch(e){}$("pwd").close();$("tOwner").click()}
+async function tryPw(){
+ const pw=$("pw").value;let ok;
+ try{const j=await api({a:"login",pw});online=true;ok=!!j.ok;if(ok){admPw=pw;try{sessionStorage.setItem("vstrechi-pw",pw)}catch(e){}}}
+ catch(e){ok=h53("vstrechi:"+pw)===ADM}
+ if(ok){try{sessionStorage.setItem("vstrechi-adm","1")}catch(e){}$("pwd").close();$("tOwner").click()}
  else{$("perr").textContent="Неверный пароль";$("pw").value="";$("pw").focus();bonk($("pwd"))}
 }
 $("pw").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();tryPw()}});
@@ -637,6 +733,7 @@ document.addEventListener("change",e=>{if(e.target.id==="demo"){demo=e.target.va
 const tick=()=>{$("clock").textContent=new Date().toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"})};tick();setInterval(tick,15000);
 if(matchMedia("(prefers-reduced-motion: reduce)").matches)setTimeout(greet,1200);
 render();fitScreen();
+sync();setInterval(()=>{if(!document.hidden)sync()},30000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)sync()});
 </script>
 </body>
 </html>
