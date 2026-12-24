@@ -208,6 +208,13 @@ dialog.blink .title,.win.blink .title{animation:blinkt .8s steps(1) 1}
 <div id="taskbar"><button id="startBtn">пуск</button><div class="tbitem" id="tbTitle" aria-hidden="true">Давай словимся</div><button id="mute" aria-label="Звук включён" title="Звук">🔊</button><div id="clock"></div></div>
 <canvas id="snow" aria-hidden="true"></canvas></div><div id="ghost" aria-hidden="true"><svg class="eyes" viewBox="0 0 100 60"><defs><clipPath id="ce1"><ellipse cx="27" cy="30" rx="19" ry="24"/></clipPath><clipPath id="ce2"><ellipse cx="73" cy="30" rx="19" ry="24"/></clipPath></defs><g clip-path="url(#ce1)"><ellipse cx="27" cy="30" rx="19" ry="24" fill="#fff"/><g class="pup"><circle cx="29" cy="32" r="9" fill="#111"/><circle cx="32" cy="28" r="3" fill="#fff"/></g><rect class="lid l1" x="6" y="4" width="42" height="52" fill="#6b523f"/></g><g clip-path="url(#ce2)"><ellipse cx="73" cy="30" rx="19" ry="24" fill="#fff"/><g class="pup"><circle cx="75" cy="32" r="9" fill="#111"/><circle cx="78" cy="28" r="3" fill="#fff"/></g><rect class="lid l2" x="52" y="4" width="42" height="52" fill="#6b523f"/></g></svg></div></div><div id="glass"></div></div></div>
 </div>
+<dialog id="info" aria-labelledby="inh">
+  <div class="title"><span class="tt"><svg class="star" viewBox="0 0 16 16" aria-hidden="true"><polygon points="8.00,1.70 9.70,6.25 14.56,6.47 10.76,9.50 12.06,14.18 8.00,11.50 3.94,14.18 5.24,9.50 1.44,6.47 6.30,6.25" fill="none" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></svg><span id="inh">Запись сохранена</span></span><span class="wb"><button type="button" id="infox" aria-label="Закрыть"><svg viewBox="0 0 13 13"><path d="M3 3l7 7M10 3l-7 7" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg></button></span></div>
+  <div class="body">
+    <p style="margin:0 0 12px">Отменить или изменить запись можно только с этого же устройства и в этом же браузере. Если понадобится с другого, просто напиши мне.</p>
+    <div class="row"><button id="infook" class="primary">Понял</button></div>
+  </div>
+</dialog>
 <dialog id="pwd" aria-labelledby="pwh">
   <div class="title"><span class="tt"><svg class="star" viewBox="0 0 16 16" aria-hidden="true"><polygon points="8.00,1.70 9.70,6.25 14.56,6.47 10.76,9.50 12.06,14.18 8.00,11.50 3.94,14.18 5.24,9.50 1.44,6.47 6.30,6.25" fill="none" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></svg><span id="pwh">Админка</span></span><span class="wb"><button type="button" id="pwx" aria-label="Закрыть"><svg viewBox="0 0 13 13"><path d="M3 3l7 7M10 3l-7 7" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg></button></span></div>
   <div class="body">
@@ -421,6 +428,7 @@ function friend(){
  $("main").innerHTML=h;
 }
 function owner(){
+ state.books=state.books.filter(b=>typeof b.name==="string"); // публичные записи без имён до загрузки админских данных
  let h=`<div class="sec"><h2>Моё расписание: ${mon()}</h2><p>Выбери день, потом нажимай на часы, чтобы закрыть или открыть их.</p>${calendar("data-edit",()=>false,d=>d===edit,who)}</div>`;
  if(edit){
   const all=edit in state.blocked;
@@ -437,7 +445,7 @@ function owner(){
  $("side").innerHTML=`<h1>Админка</h1><h2>Записи (${list.length}) ${online&&admPw?`<button data-refresh>Обновить</button>`:""}</h2>`+(list.length?list.map(b=>`<div class="card"><div class="head">${badge(b.name,"av")}<b>${esc(b.name)}${b.others?" + "+esc(b.others):""}</b></div>${long(b.day)}, ${when(b)}<br><span class="meta">${esc(actText(b))}${b.place?" · "+esc(b.place):""}</span><br><a href="${gcal(b)}" target="_blank" rel="noopener">В Google Календарь</a> <button data-cancel="${b.id}">Отменить</button></div>`).join(""):"<p>Пока никто не записался.</p>");
 }
 async function submit(){
- if(busy)return;busy=true;
+ if(busy)return;busy=true;const wasEdit=!!editing;
  const body={a:"book",id:editing||undefined,token:editing?toks[editing]:undefined,name:f.name.trim(),act:f.act,own:f.own.trim(),day:f.day,time:f.time,end:f.end};
  try{
   const j=await api(body);
@@ -450,10 +458,10 @@ async function submit(){
    const bk=j.booking;toks[bk.id]=bk.token;saveToks();
    if(!mine.includes(bk.id))mine.push(bk.id);try{localStorage.setItem(MINE,JSON.stringify(mine))}catch(e){}
    const {token,...pubb}=bk;state.books=[...state.books.filter(v=>v.id!==bk.id),pubb];
-   done={...pubb};editing=null;me=done.name;try{localStorage.setItem(ME,me)}catch(e){}say(L.book);
+   done={...pubb};editing=null;me=done.name;try{localStorage.setItem(ME,me)}catch(e){}say(L.book);showInfo=!wasEdit;
   }
  }catch(e){msg="Нет связи с сервером. Попробуй ещё раз."}
- busy=false;render();
+ busy=false;render();if(showInfo){showInfo=false;openInfo()}
 }
 // coaching: hints on step 1, a short locked tutorial on step 2, a nudge on step 3 (first visit only)
 const TOUR="vstrechi-tour";
@@ -563,9 +571,10 @@ function sign(d){
  return `<div class="temp ${fresh?"in":""}"><div class="led">${led(text)}</div>${w?`<table class="day">${w.parts.map(p=>`<tr><td>${p.n} <small>${p.h}:00</small></td><td>${p.s?"❄ ":""}${deg(p.t)}°</td></tr>`).join("")}</table>`:""}<span class="meta">${note}<br><a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></span></div>`;
 }
 const cv=$("snow"),cx=cv.getContext("2d");
+const SNOW=false; // анимация снега выключена
 let flakes=[],frame=0;
 function snowing(on){
- if(!on||matchMedia("(prefers-reduced-motion: reduce)").matches){cancelAnimationFrame(frame);frame=0;cx.clearRect(0,0,cv.width,cv.height);return}
+ if(!SNOW||!on||matchMedia("(prefers-reduced-motion: reduce)").matches){cancelAnimationFrame(frame);frame=0;cx.clearRect(0,0,cv.width,cv.height);return}
  if(frame)return;
  sizeCv();
  flakes=Array.from({length:cv.width<640?40:80},()=>({x:Math.random()*cv.width,y:Math.random()*cv.height,r:1+Math.random()*1.8,v:.3+Math.random()*.6,p:Math.random()*6}));
@@ -576,7 +585,8 @@ function snowing(on){
  };
  step();
 }
-const showTools=()=>{$("tabs").hidden=!/admin/i.test(location.hash+location.search)};
+const ownerDev=()=>{try{return localStorage.getItem("vstrechi-owner")==="1"}catch(e){return false}};
+const showTools=()=>{$("tabs").hidden=!(/admin/i.test(location.hash+location.search)||ownerDev())};
 showTools();addEventListener("hashchange",showTools);
 function sizeCv(){cv.width=cv.clientWidth||innerWidth;cv.height=cv.clientHeight||innerHeight}
 // monitor power: button -> CRT collapse, LED off, after 2s cartoon eyes, after 3s the character speaks
@@ -607,6 +617,7 @@ function fitScreen(){
  if(monOn())st.style.setProperty("--s",$("hole").clientWidth/720);else st.style.removeProperty("--s");
  sizeCv();
  if($("pwd").open)placeDialog($("pwd"));
+ if($("info").open)placeDialog($("info"));
 }
 addEventListener("resize",fitScreen);
 // flying phrase behind the monitor, DVD-screensaver style
@@ -643,7 +654,9 @@ function placeDialog(d){
  }
  dlg.style.inset="auto";dlg.style.margin="0";dlg.style.left=left+"px";dlg.style.top=top+"px";
 }
-addEventListener("resize",()=>{if($("pwd").open)placeDialog($("pwd"))});
+addEventListener("resize",()=>{if($("pwd").open)placeDialog($("pwd"));if($("info").open)placeDialog($("info"))});
+let showInfo=false;
+function openInfo(){const d=$("info");if(d.open)return;d.showModal();placeDialog(d);$("infook").focus()}
 document.addEventListener("input",e=>{const k=e.target.id;if(k==="note"){state.notes[edit]=e.target.value;save()}else if(k==="name"||k==="own")f[k]=e.target.value});
 document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.tagName==="INPUT"&&e.target.closest("#form")){e.preventDefault();$("nx").click()}});
 document.addEventListener("click",e=>{
@@ -658,6 +671,7 @@ document.addEventListener("click",e=>{
  if(b.id==="pwr"){pOff?powerOn():powerOff();return}
  if(b.id==="pwok"){tryPw();return}
  if(b.id==="pwno"||b.id==="pwx"){$("pwd").close();return}
+ if(b.id==="infook"||b.id==="infox"){$("info").close();return}
  if(b.id==="tOwner"&&(!admOk()||(online&&!admPw))){openPw();return}
  if(b.id==="startBtn"){say(L.start);return}
  if(b.id==="mute"){muted=!muted;try{localStorage.setItem("vstrechi-mute",muted?"1":"0")}catch(e){}paintMute();return}
@@ -697,7 +711,7 @@ document.addEventListener("click",e=>{
   else if(!f.name.trim())msg="Напиши, как тебя зовут.";
   else if(taken(f.day,f.time)||(f.end&&!span(f.day,f.time,f.end)))msg="Это время уже заняли, выбери другое.";
   else if(online){submit();return}
-  else{done={...f,place:f.place.trim(),id:editing||state.next++};
+  else{showInfo=!editing;done={...f,place:f.place.trim(),id:editing||state.next++};
    state.books=[...state.books.filter(v=>v.id!==done.id),done];
    if(!mine.includes(done.id))mine.push(done.id);
    try{localStorage.setItem(MINE,JSON.stringify(mine))}catch(e){}
@@ -714,9 +728,10 @@ document.addEventListener("click",e=>{
  else if(x.cancel){state.books=state.books.filter(v=>v.id!==+x.cancel);if(adminOn())api({a:"adel",pw:admPw,id:+x.cancel}).catch(()=>{})}
  else return;
  render();
+ if(showInfo){showInfo=false;openInfo()}
  if(b.id==="tOwner"||b.id==="tFriend")sync(true);
 });
-for(const d of [$("pwd")])d.addEventListener("click",e=>{if(e.target!==e.currentTarget)return;const r=e.currentTarget.getBoundingClientRect();if(e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom)return;bonk(d)});
+for(const d of [$("pwd"),$("info")])d.addEventListener("click",e=>{if(e.target!==e.currentTarget)return;const r=e.currentTarget.getBoundingClientRect();if(e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom)return;bonk(d)});
 // admin password (client-side only: keeps friends out of the tab, not real security)
 const h53=(s,seed=0)=>{let a=0xdeadbeef^seed,b=0x41c6ce57^seed;for(let i=0,c;i<s.length;i++){c=s.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}a=Math.imul(a^(a>>>16),2246822507)^Math.imul(b^(b>>>13),3266489909);b=Math.imul(b^(b>>>16),2246822507)^Math.imul(a^(a>>>13),3266489909);return 4294967296*(2097151&b)+(a>>>0)};
 const ADM=1666245587350184;
@@ -726,12 +741,15 @@ async function tryPw(){
  const pw=$("pw").value;let ok;
  try{const j=await api({a:"login",pw});online=true;ok=!!j.ok;if(ok){admPw=pw;try{sessionStorage.setItem("vstrechi-pw",pw)}catch(e){}}}
  catch(e){ok=h53("vstrechi:"+pw)===ADM}
- if(ok){try{sessionStorage.setItem("vstrechi-adm","1")}catch(e){}$("pwd").close();$("tOwner").click()}
+ if(ok){try{sessionStorage.setItem("vstrechi-adm","1");localStorage.setItem("vstrechi-owner","1")}catch(e){}showTools();$("pwd").close();$("tOwner").click()}
  else{$("perr").textContent="Неверный пароль";$("pw").value="";$("pw").focus();bonk($("pwd"))}
 }
 $("pw").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();tryPw()}});
 $("pwd").addEventListener("close",()=>{$("pw").value="";$("perr").textContent=""});
 paintMute();
+// скрытый вход: пять быстрых нажатий на часы в панели задач
+let ck=0,ckT=0;
+$("clock").addEventListener("click",()=>{ck++;clearTimeout(ckT);ckT=setTimeout(()=>{ck=0},2000);if(ck>=5){ck=0;if(admOk()&&(!online||admPw))$("tOwner").click();else openPw()}});
 document.addEventListener("change",e=>{if(e.target.id==="demo"){demo=e.target.value;render();return}if(e.target.id==="range"){range=e.target.checked;f.end=null;msg="";render()}});
 const tick=()=>{$("clock").textContent=new Date().toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"})};tick();setInterval(tick,15000);
 if(matchMedia("(prefers-reduced-motion: reduce)").matches)setTimeout(greet,1200);
