@@ -356,8 +356,9 @@ const taken=(d,h)=>shut(d,h)||booked(d,h);
 const free=d=>HOURS.some(h=>!taken(d,h));
 const span=(d,a,z)=>HOURS.filter(h=>h>=a&&h<z).every(h=>!taken(d,h));
 const when=b=>b.end?`${b.time}:00–${b.end}:00`:`${b.time}:00`;
-const locOf=(d,h)=>{const [y,m,dd]=d.split("-").map(Number);return new Date(Date.UTC(y,m-1,dd,h)).toISOString().replace(/[-:]/g,"").replace(/\.\d+Z$/,"")};
-const gcal=b=>"https://calendar.google.com/calendar/render?"+new URLSearchParams({action:"TEMPLATE",text:`Встреча: ${b.name} (${when(b)} нск)`,dates:locOf(b.day,b.time)+"/"+locOf(b.day,b.end||b.time+1),ctz:"Asia/Novosibirsk",details:actText(b)+"\nВремя новосибирское (UTC+7)"});
+const utcOf=(d,h)=>{const [y,m,dd]=d.split("-").map(Number);return new Date(Date.UTC(y,m-1,dd,h-7))};
+const stampOf=t=>t.toISOString().replace(/[-:]/g,"").replace(/\.\d+/,"");
+const gcal=b=>"https://calendar.google.com/calendar/render?"+new URLSearchParams({action:"TEMPLATE",text:"Встреча: "+b.name,dates:stampOf(utcOf(b.day,b.time))+"/"+stampOf(utcOf(b.day,b.end||b.time+1)),details:actText(b)});
 const actText=b=>b.act==="own"?(b.own||"Свой вариант"):b.act?ACT[b.act]:"пока не решили";
 
 function color(name){
