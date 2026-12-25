@@ -40,6 +40,10 @@ main{padding:12px;min-width:0}
 body.ownv #assist{display:none}
 #assist[popover]{margin:0;padding:0;border:0;background:none;overflow:visible;inset:auto;color:inherit;width:var(--aw)}
 #pal.ap{background-image:none}
+#pal{position:relative}
+#clip{position:absolute;top:0;height:100%;left:calc(-12 / 176 * 100%);width:calc(200 / 176 * 100%);background-repeat:no-repeat;background-size:500% 100%;display:none;pointer-events:none}
+#clip.on{display:block}
+#clip.ap{background-image:none!important}
 #bubble{position:absolute;right:0;bottom:100%;margin-bottom:14px;width:max-content;min-width:60px;max-width:min(220px,calc(100vw - 24px));background:#ffffe1;border:1px solid #000;border-radius:10px;padding:8px 12px;font-size:13px;line-height:1.35;color:#000;box-shadow:2px 2px 0 #0004;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .2s,visibility .2s}
 #bubble.on{opacity:1;visibility:visible}
 #bubble::before,#bubble::after{content:"";position:absolute;border-style:solid;border-color:transparent}
@@ -204,7 +208,7 @@ dialog.blink .title,.win.blink .title{animation:blinkt .8s steps(1) 1}
     <button id="tOwner">Админка</button>
   </div>
   <div id="monitor"><svg id="bezel" viewBox="0 0 410 420" aria-hidden="true"><defs><linearGradient id="gb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#eee9d9"/><stop offset="1" stop-color="#cdc6ae"/></linearGradient><linearGradient id="gl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#aaa38b"/><stop offset="1" stop-color="#dbd5c0"/></linearGradient><linearGradient id="gk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ddd7c2"/><stop offset="1" stop-color="#b9b29a"/></linearGradient><radialGradient id="ls"><stop offset=".5" stop-color="#3c3620" stop-opacity=".28"/><stop offset="1" stop-color="#3c3620" stop-opacity="0"/></radialGradient><filter id="lb" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="3"/></filter></defs><polygon points="112,362 298,362 322,414 88,414" fill="#c3bca4"/><polygon points="112,362 298,362 304,376 106,376" fill="#dcd6c1"/><ellipse cx="205" cy="354" rx="58" ry="13" fill="#d3ccb5"/><rect x="52" y="320" width="306" height="28" rx="4" fill="url(#gk)"/><rect x="14" y="6" width="382" height="316" rx="9" fill="url(#gb)" stroke="#a39c84"/><rect x="18" y="10" width="374" height="308" rx="7" fill="none" stroke="#fff" stroke-opacity=".55"/><rect x="35" y="25" width="340" height="257.5" rx="8" fill="url(#gl)"/><rect x="40" y="30" width="330" height="247.5" fill="#000"/><circle cx="232" cy="302" r="5" fill="#c9c2aa" stroke="#9a937a"/><circle cx="260" cy="302" r="5" fill="#c9c2aa" stroke="#9a937a"/><circle cx="296" cy="302" r="7.5" fill="url(#ls)"/><circle cx="296" cy="302" r="4.6" fill="#8f8870" stroke="#7d765e" stroke-width=".6"/><circle class="lglow" cx="296" cy="302" r="7" fill="#3dff63" filter="url(#lb)"/><circle class="led" cx="296" cy="302" r="3" fill="#43f26a"/><circle cx="295" cy="301" r="1" fill="#fff" opacity=".55"/></svg><button id="pwr" type="button" aria-pressed="false" aria-label="Выключить монитор"></button><div id="hole"><div id="dead"></div><div id="stage"><div id="pic"><div id="screen"><div class="win"><div class="title"><span class="tt"><svg class="star" viewBox="0 0 16 16" aria-hidden="true"><polygon points="8.00,1.70 9.70,6.25 14.56,6.47 10.76,9.50 12.06,14.18 8.00,11.50 3.94,14.18 5.24,9.50 1.44,6.47 6.30,6.25" fill="none" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></svg><span id="ttl">Давай словимся</span></span><span class="wb" aria-hidden="true"><b><svg viewBox="0 0 13 13"><path d="M2.5 10.5h6" stroke="#fff" stroke-width="3"/></svg></b><b><svg viewBox="0 0 13 13"><rect x="2" y="2" width="9" height="9" fill="none" stroke="#fff" stroke-width="1.4"/><rect x="2" y="2" width="9" height="3" fill="#fff"/></svg></b><b><svg viewBox="0 0 13 13"><path d="M3 3l7 7M10 3l-7 7" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg></b></span></div><div class="box"><aside><div id="side"></div></aside><main id="main"></main></div></div></div>
-<div id="spot" aria-hidden="true"></div><div id="assist"><div id="bubble" role="status"></div><div id="pal" role="img" aria-label="Персонаж"></div></div>
+<div id="spot" aria-hidden="true"></div><div id="assist"><div id="bubble" role="status"></div><div id="pal" role="img" aria-label="Персонаж"><div id="clip"></div></div></div>
 <div id="taskbar"><button id="startBtn">пуск</button><div class="tbitem" id="tbTitle" aria-hidden="true">Давай словимся</div><button id="mute" aria-label="Звук включён" title="Звук">🔊</button><div id="clock"></div></div>
 <canvas id="snow" aria-hidden="true"></canvas></div><div id="ghost" aria-hidden="true"><svg class="eyes" viewBox="0 0 100 60"><defs><clipPath id="ce1"><ellipse cx="27" cy="30" rx="19" ry="24"/></clipPath><clipPath id="ce2"><ellipse cx="73" cy="30" rx="19" ry="24"/></clipPath></defs><g clip-path="url(#ce1)"><ellipse cx="27" cy="30" rx="19" ry="24" fill="#fff"/><g class="pup"><circle cx="29" cy="32" r="9" fill="#111"/><circle cx="32" cy="28" r="3" fill="#fff"/></g><rect class="lid l1" x="6" y="4" width="42" height="52" fill="#6b523f"/></g><g clip-path="url(#ce2)"><ellipse cx="73" cy="30" rx="19" ry="24" fill="#fff"/><g class="pup"><circle cx="75" cy="32" r="9" fill="#111"/><circle cx="78" cy="28" r="3" fill="#fff"/></g><rect class="lid l2" x="52" y="4" width="42" height="52" fill="#6b523f"/></g></svg></div></div><div id="glass"></div></div></div>
 </div>
@@ -303,8 +307,12 @@ function say(t,ms){snd("pop");const b=$("bubble");b.textContent=t;b.classList.ad
 // character: frames 0-4 intro (once), 5-8 idle loop on top of frame 4's pose
 const IDLE=[[5,2000],[6,160],[5,1500],[7,1100],[8,1100],[5,2200],[6,160],[5,900],[6,160]];
 let palT=0;
-const frameAt=i=>{$("pal").style.backgroundPosition=(i/8*100)+"% 0"};
-function palIdle(k=0){const [f,ms]=IDLE[k%IDLE.length];frameAt(f);palT=setTimeout(()=>palIdle(k+1),ms)}
+let curF=0;
+const frameAt=i=>{curF=i;$("pal").style.backgroundPosition=(i/8*100)+"% 0"};
+let palReady=false;
+function palIdle(k=0){
+ if(!palReady){palReady=true;setTimeout(()=>Object.keys(CLIPS).forEach(loadClip),1500)}
+ const [f,ms]=IDLE[k%IDLE.length];frameAt(f);palT=setTimeout(()=>palIdle(k+1),ms)}
 // intro: pixel-resolve appearance of frame 0, pause, slow arm-cross (frames 1-4), pause, then idle
 const PAUSE=2000;
 const STEPS=[[48,.2],[32,.35],[20,.5],[12,.65],[8,.8],[5,.9],[3,1],[2,1]];
@@ -337,6 +345,82 @@ function palIntro(){
 }
 // play a one-off clip (list of [frame,ms]) and go back to idle: hook for future reactions
 function palPlay(clip,k=0){clearTimeout(palT);if(k>=clip.length)return palIdle();frameAt(clip[k][0]);palT=setTimeout(()=>palPlay(clip,k+1),clip[k][1])}
+// reactions to the chosen activity: pixel-out the current figure, pixel-in the clip, play ~10 s, then pixel back
+const CLIPS={
+ bar:{src:"clips/beer.png",loop:[[0,900],[1,700],[2,500],[3,450],[4,700],[1,600]]},
+ sport:{src:"clips/gym.png",loop:[[0,900],[1,250],[2,180],[0,600],[3,450],[4,450],[3,450],[4,450],[0,500]]},
+ food:{src:"clips/hotdog.png",loop:[[0,900],[1,350],[2,700],[3,500],[4,800],[2,500]]}
+};
+const CLIP_MS=10000;
+const imgCache={};
+const loadImg=src=>imgCache[src]||(imgCache[src]=new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src}));
+const loadClip=k=>loadImg(CLIPS[k].src);
+let mode="idle",rid=0,clipT=0,clipKey="",clipF=0;
+function pix(host,img,fi,n,dir,my,fin){
+ return new Promise(res=>{
+  const w=img.width/n,h=img.height,cv=document.createElement("canvas");cv.width=w;cv.height=h;cv.className="pxc";
+  cv.style.cssText="position:absolute;inset:0;width:100%;height:100%";host.appendChild(cv);
+  const c=cv.getContext("2d"),t=document.createElement("canvas"),tc=t.getContext("2d");
+  const seq=dir==="in"?STEPS:[...STEPS].reverse().concat([[64,.1]]);
+  const go=k=>{
+   if(my!==rid){cv.remove();return res(false)}
+   if(k>=seq.length){if(fin)fin();cv.remove();return res(true)}
+   const [bl,al]=seq[k],tw=Math.max(1,Math.round(w/bl)),th=Math.max(1,Math.round(h/bl));
+   t.width=tw;t.height=th;tc.clearRect(0,0,tw,th);tc.drawImage(img,fi*w,0,w,h,0,0,tw,th);
+   c.clearRect(0,0,w,h);c.imageSmoothingEnabled=false;c.globalAlpha=al;c.drawImage(t,0,0,tw,th,0,0,w,h);
+   setTimeout(()=>go(k+1),95);
+  };
+  go(0);
+ });
+}
+function snapIdle(){
+ document.querySelectorAll("#pal .pxc").forEach(e=>e.remove());
+ $("pal").classList.remove("ap");$("clip").classList.remove("on","ap");mode="idle";
+}
+async function palReact(k){
+ const clip=k&&CLIPS[k];
+ if(!palReady||pOff)return;
+ if(!clip&&mode==="idle")return;
+ if(clip&&mode==="clip"&&clipKey===k)return;
+ const my=++rid;clearTimeout(palT);clearTimeout(clipT);
+ if(mode==="trans")snapIdle();
+ const from=mode,pal=$("pal"),cl=$("clip");mode="trans";
+ const target=clip?await loadClip(k):null;
+ if(my!==rid)return;
+ if(clip&&!target){if(from==="idle"){mode="idle";palIdle()}return}
+ // 1. current figure dissolves
+ if(from==="idle"){
+  if(!sprUrl){const m=/url\("?([^")]+)"?\)/.exec(getComputedStyle(pal).backgroundImage);sprUrl=m?m[1]:""}
+  const si=sprUrl&&await loadImg(sprUrl);
+  if(my!==rid)return;
+  if(si){pal.classList.add("ap");if(!await pix(pal,si,curF,9,"out",my))return}
+ }else{
+  const ci=await loadClip(clipKey);if(my!==rid)return;
+  cl.classList.add("ap");
+  if(ci&&!await pix(cl,ci,clipF,5,"out",my))return;
+  cl.classList.remove("on","ap");
+ }
+ // 2. the new one resolves in
+ if(clip){
+  clipKey=k;clipF=0;
+  cl.style.backgroundImage=`url("${clip.src}")`;cl.style.backgroundPosition="0% 0";
+  cl.classList.add("on","ap");
+  if(!await pix(cl,target,0,5,"in",my,()=>cl.classList.remove("ap")))return;
+  mode="clip";
+  const t0=Date.now();
+  const step=i=>{
+   const [f,ms]=clip.loop[i%clip.loop.length];clipF=f;cl.style.backgroundPosition=(f/4*100)+"% 0";
+   clipT=setTimeout(()=>{if(Date.now()-t0>=CLIP_MS)palReact(null);else step(i+1)},ms);
+  };
+  step(0);
+ }else{
+  const si=sprUrl&&await loadImg(sprUrl);
+  if(my!==rid)return;
+  const fin=()=>{pal.classList.remove("ap");frameAt(5)};
+  if(si){if(!await pix(pal,si,5,9,"in",my,fin))return}else fin();
+  mode="idle";palIdle();
+ }
+}
 if(matchMedia("(prefers-reduced-motion: reduce)").matches)frameAt(5);else palIntro();
 const L={off:"А че мы балуемся то?",greet:"Давай увидимся, хоть на пару часов!",hint1:"Выбери денек, друг!",hint2:"Тут внизу тыкни!",t1:"Тут можно выбрать время!",t2:"Если есть понимание, укажи интервал",t3:"Еще чутка осталось, ты молодец.",start:"Че запускать собрался?",cancel:"Отменил. Я не обиделся. Почти.",book:"Добро!",unfinished:"Не все так продуманно"};
 const SAY={bar:"Мы только по одному пиву, правда?",food:"Тока не \"Ход дог мастер\"",sport:"Точно? Уверен?",home:"Идеально и без заморочек. Чур не у меня!",own:"Очень необычно зайка!"};
@@ -667,7 +751,7 @@ document.addEventListener("click",e=>{
  if("test" in x){const o=$("testres");o.textContent="Отправляю…";api({a:"atest",pw:admPw}).then(j=>{o.textContent=(j.tg===true?"Telegram: отправлено, проверь бота. ":j.tg?"Telegram: "+j.tg+". ":"")+(j.ntfy===true?"ntfy: отправлено.":j.ntfy?"ntfy: ошибка.":"")}).catch(()=>{o.textContent="Нет связи с сервером."});return}
  if("refresh" in x){sync(true);return}
  if(x.copy){try{navigator.clipboard.writeText(x.copy);say("Ссылка скопирована")}catch(e){}return}
- if(x.act){f.act=f.act===x.act?null:x.act;msg="";if(f.act)say(SAY[f.act]);render();if(f.act==="own"&&$("own"))$("own").focus();return}
+ if(x.act){f.act=f.act===x.act?null:x.act;msg="";if(f.act)say(SAY[f.act]);palReact(f.act);render();if(f.act==="own"&&$("own"))$("own").focus();return}
  if(b.id==="pwr"){pOff?powerOn():powerOff();return}
  if(b.id==="pwok"){tryPw();return}
  if(b.id==="pwno"||b.id==="pwx"){$("pwd").close();return}
