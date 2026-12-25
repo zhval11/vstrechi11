@@ -674,7 +674,10 @@ document.addEventListener("click",e=>{
  if(b.id==="infook"||b.id==="infox"){$("info").close();return}
  if(b.id==="tOwner"&&(!admOk()||(online&&!admPw))){openPw();return}
  if(b.id==="startBtn"){say(L.start);return}
- if(b.id==="mute"){muted=!muted;try{localStorage.setItem("vstrechi-mute",muted?"1":"0")}catch(e){}paintMute();return}
+ if(b.id==="mute"){
+  muted=!muted;mk++;clearTimeout(mkT);mkT=setTimeout(()=>{mk=0},2000);
+  if(mk>=5){mk=0;muted=!muted;paintMute();if(admOk()&&(!online||admPw))$("tOwner").click();else openPw();return} // пять быстрых нажатий: вход в админку, звук остаётся как был
+  try{localStorage.setItem("vstrechi-mute",muted?"1":"0")}catch(e){}paintMute();return}
  if(b.id==="tPhone"){const on=document.body.classList.toggle("phone");b.setAttribute("aria-pressed",on);fitScreen();return}
  msg="";
  if(b.id==="tFriend"){view="friend"}
@@ -748,7 +751,7 @@ $("pw").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();tr
 $("pwd").addEventListener("close",()=>{$("pw").value="";$("perr").textContent=""});
 paintMute();
 // скрытый вход: пять быстрых нажатий на часы в панели задач
-let ck=0,ckT=0;
+let ck=0,ckT=0,mk=0,mkT=0;
 $("clock").addEventListener("click",()=>{ck++;clearTimeout(ckT);ckT=setTimeout(()=>{ck=0},2000);if(ck>=5){ck=0;if(admOk()&&(!online||admPw))$("tOwner").click();else openPw()}});
 document.addEventListener("change",e=>{if(e.target.id==="demo"){demo=e.target.value;render();return}if(e.target.id==="range"){range=e.target.checked;f.end=null;msg="";render()}});
 const tick=()=>{$("clock").textContent=new Date().toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"})};tick();setInterval(tick,15000);
