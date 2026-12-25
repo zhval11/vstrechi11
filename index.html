@@ -608,6 +608,12 @@ function armCoach(){
   }else at(5000,()=>show("#nx",L.hint2));
  }
 }
+// любое нажатие убирает подсветку; подсказка вернётся позже, если выбор так и не сделан
+document.addEventListener("pointerdown",()=>{
+ if(!coach.hl||coach.lock)return;
+ coT.forEach(clearTimeout);coT=[];coach.hl="";applyCoach();coSig="";
+ setTimeout(armCoach,0);
+},true);
 // weather: Open-Meteo hourly forecast for central Novosibirsk, up to 16 days ahead
 const API="https://api.open-meteo.com/v1/forecast?latitude=55.03&longitude=82.92&hourly=temperature_2m,snowfall&timezone=Asia%2FNovosibirsk&forecast_days=16";
 let sky={},skyOld={},skyState="load",demo="",shown="";
