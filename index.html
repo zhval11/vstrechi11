@@ -318,6 +318,7 @@ const SND={err:new Audio("data:audio/mpeg;base64,SUQzBAAAAAABcVRYWFgAAAASAAADbWF
 function snd(k){if(muted)return;try{const a=SND[k];a.currentTime=0;const p=a.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}}
 function paintMute(){const b=$("mute");b.textContent=muted?"🔇":"🔊";b.setAttribute("aria-label",muted?"Звук выключен":"Звук включён")}
 function bonk(d=$("pwd")){snd("err");d.classList.remove("blink");void d.offsetWidth;d.classList.add("blink")}
+function unsay(){clearTimeout(sayT);$("bubble").classList.remove("on")}
 function say(t,ms){snd("pop");const b=$("bubble");b.textContent=t;b.classList.add("on");clearTimeout(sayT);sayT=setTimeout(()=>b.classList.remove("on"),ms||4500)}
 // character: frames 0-4 intro (once), 5-8 idle loop on top of frame 4's pose
 const IDLE=[[5,2000],[6,160],[5,1500],[7,1100],[8,1100],[5,2200],[6,160],[5,900],[6,160]];
@@ -592,7 +593,7 @@ function applyCoach(){
 function clearCoach(){coT.forEach(clearTimeout);coT=[];coSig="";coach.hl="";coach.lock=false;applyCoach()}
 function armCoach(){
  applyCoach();
- const sig=step+"|"+(f.day||"")+"|"+(f.time!==null?"t":"")+"|"+(f.act||"")+"|"+(editing?"e":"");
+ const sig=step+"|"+(f.day||"")+"|"+(f.time!==null?"t":"")+(f.end?"e":"")+"|"+(f.act||"")+"|"+(editing?"e":"");
  if(sig===coSig)return;
  coSig=sig;coT.forEach(clearTimeout);coT=[];coach.hl="";coach.lock=false;applyCoach();
  if(editing)return;
@@ -613,7 +614,7 @@ function armCoach(){
    coT.push(setTimeout(()=>{coach.hl="";coach.lock=false;tour=false;applyCoach();try{localStorage.setItem(TOUR,"1")}catch(e){}},3600));
   }else if(f.time===null){
    at(3500,()=>{if(f.time===null)show("#times",L.t1,3000)});
-  }else at(5000,()=>show("#nx",L.hint2));
+  }else if(f.end)at(10000,()=>show("#nx",L.hint2)); // только если интервал выбран и человек завис
  }else if(step===3){
   if(firstVisit&&!seen.f3){
    seen.f3=true;
@@ -809,8 +810,9 @@ document.addEventListener("click",e=>{
  else if(b.id==="tOwner"){fresh();view="owner"}
  else if("mine" in x){const ed=!!editing;fresh();listing=true;if(!ed)say(L.mine)}
  else if("back" in x)fresh();
- else if("prev" in x)step=Math.max(1,step-1);
+ else if("prev" in x){unsay();palReact(null);step=Math.max(1,step-1)}
  else if("next" in x){
+  unsay();palReact(null);
   if(step===1){if(!f.day)return;step=2}
   else if(step===2){if(f.time===null)msg="Выбери время.";else if(!okRange(f.day,f.time,f.end||f.time+1)){msg="Это время уже заняли, выбери другое.";say(L.taken)}else if(!f.end){openOne();return}else step=3}
   else if(step===3){f.name=f.name.trim();f.own=f.own.trim();if(!f.name){msg="Напиши, как тебя зовут.";say(L.noName)}else{step=4;say(L.confirm)}}
