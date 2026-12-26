@@ -222,6 +222,13 @@ dialog.blink .title,.win.blink .title{animation:blinkt .8s steps(1) 1}
     <div class="row"><button id="infook" class="primary">Понял</button></div>
   </div>
 </dialog>
+<dialog id="one" aria-labelledby="onh">
+  <div class="title"><span class="tt"><svg class="star" viewBox="0 0 16 16" aria-hidden="true"><polygon points="8.00,1.70 9.70,6.25 14.56,6.47 10.76,9.50 12.06,14.18 8.00,11.50 3.94,14.18 5.24,9.50 1.44,6.47 6.30,6.25" fill="none" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></svg><span id="onh">Уточним</span></span><span class="wb"><button type="button" id="onex" aria-label="Закрыть"><svg viewBox="0 0 13 13"><path d="M3 3l7 7M10 3l-7 7" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg></button></span></div>
+  <div class="body">
+    <p style="margin:0 0 12px">Точно только на час планируем?</p>
+    <div class="row"><button id="oneyes" class="primary">Да, один час</button><button id="oneno">Нет, уточню</button></div>
+  </div>
+</dialog>
 <dialog id="pwd" aria-labelledby="pwh">
   <div class="title"><span class="tt"><svg class="star" viewBox="0 0 16 16" aria-hidden="true"><polygon points="8.00,1.70 9.70,6.25 14.56,6.47 10.76,9.50 12.06,14.18 8.00,11.50 3.94,14.18 5.24,9.50 1.44,6.47 6.30,6.25" fill="none" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></svg><span id="pwh">Админка</span></span><span class="wb"><button type="button" id="pwx" aria-label="Закрыть"><svg viewBox="0 0 13 13"><path d="M3 3l7 7M10 3l-7 7" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg></button></span></div>
   <div class="body">
@@ -350,6 +357,8 @@ function palIntro(){
 function palPlay(clip,k=0){clearTimeout(palT);if(k>=clip.length)return palIdle();frameAt(clip[k][0]);palT=setTimeout(()=>palPlay(clip,k+1),clip[k][1])}
 // reactions to the chosen activity: pixel-out the current figure, pixel-in the clip, play ~10 s, then pixel back
 const CLIPS={
+ home:{src:"clips/like.png",loop:[[0,900],[1,500],[2,250],[3,700],[4,600],[1,500]]},
+ own:{src:"clips/wow.png",loop:[[0,1000],[1,600],[2,250],[3,900],[4,700],[2,250]]},
  bar:{src:"clips/beer.png",loop:[[0,900],[1,700],[2,500],[3,450],[4,700],[1,600]]},
  sport:{src:"clips/gym.png",loop:[[0,900],[1,250],[2,180],[0,600],[3,450],[4,450],[3,450],[4,450],[0,500]]},
  food:{src:"clips/hotdog.png",loop:[[0,900],[1,350],[2,700],[3,500],[4,800],[2,500]]}
@@ -425,7 +434,7 @@ async function palReact(k){
  }
 }
 if(matchMedia("(prefers-reduced-motion: reduce)").matches)frameAt(5);else palIntro();
-const L={off:"А че мы балуемся то?",greet:"Давай увидимся, хоть на пару часов!",hint1:"Выбери денек, друг!",hint2:"Тут внизу тыкни!",t1:"Тут можно выбрать время!",t2:"Если есть понимание, укажи интервал",t3:"Еще чутка осталось, ты молодец.",start:"Че запускать собрался?",cancel:"Отменил. Я не обиделся. Почти.",book:"Добро!",unfinished:"Не все так продуманно",day:"Супер, подойдет!",time1:"Уверен, что часа хватит?",rng:"Можешь примерно прикинуть.",confirm:"Все в силе?",noName:"Вы хто такие?",taken:"Давай в другое время",net:"Чет тут траблы какие-то, можешь написать мне в тг.",mine:"Вот что пока у нас есть",change:"Поменялись планы?",saved:"Кайф!",again:"Конечно, буду только рад!",ok:"Я знал, что ты способный!",closeWin:"Йоу, ну ты че тут удумал?",muteOn:"Завалил!",muteOff:"Развалил!",powerOn:"Другое дело!",serious:"Ты серьезно?",admin:"Дарова, Валян!",badPw:"Ты че тупишь?",copied:"Капец как удобно, скажи?"};
+const L={off:"А че мы балуемся то?",greet:"Давай увидимся, хоть на пару часов!",hint1:"Выбери денек, друг!",hint2:"Тут внизу тыкни!",t1:"Тут можно выбрать время!",t2:"Если есть понимание, укажи интервал",t3:"Еще чутка осталось, ты молодец.",start:"Че запускать собрался?",cancel:"Отменил. Я не обиделся. Почти.",book:"Добро!",unfinished:"Не все так продуманно",day:"Супер, подойдет!",how:"Как долго?",confirm:"Все в силе?",noName:"Вы хто такие?",taken:"Давай в другое время",net:"Чет тут траблы какие-то, можешь написать мне в тг.",mine:"Вот что пока у нас есть",change:"Поменялись планы?",saved:"Кайф!",again:"Конечно, буду только рад!",ok:"Я знал, что ты способный!",closeWin:"Йоу, ну ты че тут удумал?",muteOn:"Завалил!",muteOff:"Развалил!",powerOn:"Другое дело!",serious:"Ты серьезно?",admin:"Дарова, Валян!",badPw:"Ты че тупишь?",copied:"Капец как удобно, скажи?"};
 const SAY={bar:"Мы только по одному пиву, правда?",food:"Тока не \"Ход дог мастер\"",sport:"Точно? Уверен?",home:"Идеально и без заморочек. Чур не у меня!",own:"Очень необычно, зайка!"};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
 const mon=()=>[...new Set(days().map(d=>fmt(d,{month:"long"})))].map(m=>m[0].toUpperCase()+m.slice(1)).join(", ");
@@ -438,14 +447,17 @@ function days(){
  return out;
 }
 const shut=(d,h)=>d in state.blocked||(state.closed[d]||[]).includes(h);
-const booked=(d,h)=>state.books.some(b=>b.id!==editing&&b.day===d&&h>=b.time&&h<(b.end||b.time+1));
-const taken=(d,h)=>shut(d,h)||booked(d,h);
-const free=d=>HOURS.some(h=>!taken(d,h));
-const span=(d,a,z)=>HOURS.filter(h=>h>=a&&h<z).every(h=>!taken(d,h));
+const bEnd=b=>b.end||b.time+1;
+// час «на дорогу» перед каждой встречей занят, но друзьям это не объясняется: слот просто недоступен
+const clash=(d,s,e)=>state.books.some(b=>b.id!==editing&&b.day===d&&s-1<bEnd(b)&&b.time-1<e);
+const okRange=(d,s,e)=>!HOURS.some(h=>h>=s&&h<e&&shut(d,h))&&!clash(d,s,e);
+const taken=(d,h)=>!okRange(d,h,h+1);
+const free=d=>HOURS.some(h=>okRange(d,h,h+1));
+const span=(d,a,z)=>okRange(d,a,z);
 const when=b=>b.end?`${b.time}:00–${b.end}:00`:`${b.time}:00`;
 const utcOf=(d,h)=>{const [y,m,dd]=d.split("-").map(Number);return new Date(Date.UTC(y,m-1,dd,h-7))};
 const stampOf=t=>t.toISOString().replace(/[-:]/g,"").replace(/\.\d+/,"");
-const gcal=b=>"https://calendar.google.com/calendar/render?"+new URLSearchParams({action:"TEMPLATE",text:"Встреча: "+b.name,dates:stampOf(utcOf(b.day,b.time))+"/"+stampOf(utcOf(b.day,b.end||b.time+1)),details:actText(b)});
+const gcal=b=>"https://calendar.google.com/calendar/render?"+new URLSearchParams({action:"TEMPLATE",text:`Встреча в ${b.time}:00: ${b.name}`,dates:stampOf(utcOf(b.day,Math.max(b.time-1,0)))+"/"+stampOf(utcOf(b.day,b.end||b.time+1)),details:actText(b)+`\nВстреча ${when(b)}, в календаре начало на час раньше: время на дорогу.`});
 const actText=b=>b.act==="own"?(b.own||"Свой вариант"):b.act?ACT[b.act]:"пока не решили";
 
 function color(name){
@@ -506,7 +518,8 @@ function friend(){
  if(step===1){
   h=`<h2 class="sh">Свободные дни: ${mon()}</h2>${calendar("data-day",d=>!free(d),d=>f.day===d)}${f.day?sign(f.day):""}`+nav("Далее","data-next",!f.day);
  }else if(step===2){
-  h=`<p class="dt">Дата: <b>${long(f.day)}</b></p><h2 class="sh">Во сколько?</h2><label class="check" id="rng"><input type="checkbox" id="range" ${range?"checked":""}>Указать диапазон (с и до)</label>${range?`<p class="meta" style="margin:0 0 6px">${f.time===null?"Нажми, с какого времени.":f.end?"Выбрано: "+when(f):"Теперь нажми, до какого. Можно оставить только начало."}</p>`:""}<div class="times" id="times">${HOURS.map(t=>`<button data-time="${t}" ${taken(f.day,t)&&!(range&&f.time!==null&&!f.end&&t>f.time&&span(f.day,f.time,t))?"disabled":""} aria-pressed="${f.time===t||f.end===t}" class="${f.end&&t>f.time&&t<f.end?"mid":""}">${t}:00</button>`).join("")}</div>`+nav("Далее","data-next",f.time===null);
+  const canEnd=t=>f.time!==null&&!f.end&&t>f.time&&okRange(f.day,f.time,t);
+  h=`<p class="dt">Дата: <b>${long(f.day)}</b></p><h2 class="sh">Во сколько?</h2><p class="meta" style="margin:0 0 6px">${f.time===null?"Нажми, во сколько начнём.":f.end?"Выбрано: "+when(f):"С "+f.time+":00. Теперь нажми, до какого часа."}</p><div class="times" id="times">${HOURS.map(t=>`<button data-time="${t}" ${!okRange(f.day,t,t+1)&&!canEnd(t)?"disabled":""} aria-pressed="${f.time===t||f.end===t}" class="${f.end&&t>f.time&&t<f.end?"mid":""}">${t}:00</button>`).join("")}</div>`+nav("Далее","data-next",f.time===null);
  }else if(step===3){
   h=`<div id="form"><label>Как зовут? *<input id="name" maxlength="40" autocomplete="name" value="${esc(f.name)}"></label><h2 class="sh">Что будем делать?</h2><div class="chips">${Object.entries(ACT).map(([k,v])=>`<button data-act="${k}" aria-pressed="${f.act===k}">${v}</button>`).join("")}</div>${f.act==="own"?`<input id="own" maxlength="80" placeholder="Свой вариант" aria-label="Свой вариант" style="margin-top:8px" value="${esc(f.own)}">`:""}</div>`+nav("Далее","data-next",false);
  }else{
@@ -578,7 +591,7 @@ function armCoach(){
  coSig=sig;coT.forEach(clearTimeout);coT=[];coach.hl="";coach.lock=false;applyCoach();
  if(editing)return;
  const k=tour?1:2; // на повторных визитах подсказки приходят позже
- const ok=()=>view==="friend"&&!listing&&!done&&!pOff&&!$("pwd").open&&!$("info").open;
+ const ok=()=>view==="friend"&&!listing&&!done&&!pOff&&!$("pwd").open&&!$("info").open&&!$("one").open;
  const at=(ms,fn)=>coT.push(setTimeout(()=>{if(ok())fn()},ms*k));
  const show=(hl,text,ms)=>{coach.hl=hl;applyCoach();say(text,ms)};
  const clear=ms=>coT.push(setTimeout(()=>{coach.hl="";applyCoach()},ms*k));
@@ -591,11 +604,9 @@ function armCoach(){
   if(firstVisit&&!seen.t2){
    seen.t2=true;coach.lock=true;applyCoach();
    at(400,()=>show("#times",L.t1,3000));
-   at(3500,()=>show("#rng",L.t2,3300));
-   coT.push(setTimeout(()=>{coach.hl="";coach.lock=false;tour=false;applyCoach();try{localStorage.setItem(TOUR,"1")}catch(e){}},6900));
+   coT.push(setTimeout(()=>{coach.hl="";coach.lock=false;tour=false;applyCoach();try{localStorage.setItem(TOUR,"1")}catch(e){}},3600));
   }else if(f.time===null){
    at(3500,()=>{if(f.time===null)show("#times",L.t1,3000)});
-   at(6500,()=>{if(f.time===null)show("#rng",L.t2,3300)});
   }else at(5000,()=>show("#nx",L.hint2));
  }else if(step===3){
   if(firstVisit&&!seen.f3){
@@ -714,6 +725,7 @@ function fitScreen(){
  sizeCv();
  if($("pwd").open)placeDialog($("pwd"));
  if($("info").open)placeDialog($("info"));
+ if($("one").open)placeDialog($("one"));
 }
 addEventListener("resize",fitScreen);
 // flying phrase behind the monitor, DVD-screensaver style
@@ -745,7 +757,7 @@ function placeDialog(d){
  const dlg=d||$("dlg"),mo=monOn(),ph=document.body.classList.contains("phone");
  const s=mo?$("hole").clientWidth/720:1;
  dlg.style.transformOrigin="0 0";dlg.style.transform=mo?`scale(${s})`:"";
- if(dlg.id==="info")return placeInfo(dlg,s,mo,ph);
+ if(dlg.id==="info"||dlg.id==="one")return placeInfo(dlg,s,mo,ph);
  const w=dlg.offsetWidth*s,h=dlg.offsetHeight*s;
  const area=((ph||mo)?$("stage"):document.querySelector(".box")).getBoundingClientRect(),stacked=ph||innerWidth<=640;
  let left=area.left+(area.width-w)/2,top=mo?area.top+20*s:stacked?(ph?area.top+36:8):area.top+16;
@@ -758,8 +770,9 @@ function placeDialog(d){
  }
  dlg.style.inset="auto";dlg.style.margin="0";dlg.style.left=left+"px";dlg.style.top=top+"px";
 }
-addEventListener("resize",()=>{if($("pwd").open)placeDialog($("pwd"));if($("info").open)placeDialog($("info"))});
+addEventListener("resize",()=>{if($("pwd").open)placeDialog($("pwd"));if($("info").open)placeDialog($("info"));if($("one").open)placeDialog($("one"))});
 let showInfo=false;
+function openOne(){const d=$("one");if(d.open)return;d.showModal();placeDialog(d);$("oneyes").focus();[250,600].forEach(ms=>setTimeout(()=>{if(d.open)placeDialog(d)},ms))}
 function openInfo(){const d=$("info");if(d.open)return;d.showModal();placeDialog(d);$("infook").focus();[250,600].forEach(ms=>setTimeout(()=>{if(d.open)placeDialog(d)},ms))}
 document.addEventListener("input",e=>{const k=e.target.id;if(k==="note"){state.notes[edit]=e.target.value;save()}else if(k==="name"||k==="own")f[k]=e.target.value});
 document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.tagName==="INPUT"&&e.target.closest("#form")){e.preventDefault();$("nx").click()}});
@@ -776,6 +789,8 @@ document.addEventListener("click",e=>{
  if(b.id==="pwok"){tryPw();return}
  if(b.id==="pwno"||b.id==="pwx"){$("pwd").close();return}
  if(b.id==="infook"||b.id==="infox"){$("info").close();if(b.id==="infook")say(L.ok);return}
+ if(b.id==="oneno"||b.id==="onex"){$("one").close();say(L.how);return}
+ if(b.id==="oneyes"){$("one").close();msg="";step=3;render();return}
  if(b.id==="tOwner"&&(!admOk()||(online&&!admPw))){openPw();return}
  if(b.id==="startBtn"){say(L.start);return}
  if(b.id==="mute"){
@@ -791,7 +806,7 @@ document.addEventListener("click",e=>{
  else if("prev" in x)step=Math.max(1,step-1);
  else if("next" in x){
   if(step===1){if(!f.day)return;step=2}
-  else if(step===2){if(f.time===null)msg="Выбери время.";else if(taken(f.day,f.time)||(f.end&&!span(f.day,f.time,f.end))){msg="Это время уже заняли, выбери другое.";say(L.taken)}else step=3}
+  else if(step===2){if(f.time===null)msg="Выбери время.";else if(!okRange(f.day,f.time,f.end||f.time+1)){msg="Это время уже заняли, выбери другое.";say(L.taken)}else if(!f.end){openOne();return}else step=3}
   else if(step===3){f.name=f.name.trim();f.own=f.own.trim();if(!f.name){msg="Напиши, как тебя зовут.";say(L.noName)}else{step=4;say(L.confirm)}}
  }
  else if(x.change){
@@ -810,13 +825,14 @@ document.addEventListener("click",e=>{
  else if(x.day){f.day=x.day;f.time=f.end=null;say(L.day)}
  else if(x.time){
   const t=+x.time;
-  if(range&&f.time!==null&&!f.end&&t>f.time&&span(f.day,f.time,t))f.end=t;
-  else if(!taken(f.day,t)){if(range&&f.time!==null&&!f.end&&t>f.time)msg="Внутри диапазона есть занятые часы, начал заново с этого времени.";f.time=t;f.end=null;if(!range)say(L.time1)}
+  if(f.time!==null&&!f.end&&t>f.time&&okRange(f.day,f.time,t))f.end=t;
+  else if(t===f.time&&!f.end){}
+  else if(okRange(f.day,t,t+1)){if(f.time!==null&&!f.end&&t>f.time)msg="Внутри есть занятые часы, начал заново с этого времени.";f.time=t;f.end=null;say(L.how)}
  }
  else if("book" in x){
   if(!f.day||f.time===null)msg="Выбери день и время.";
   else if(!f.name.trim()){msg="Напиши, как тебя зовут.";say(L.noName)}
-  else if(taken(f.day,f.time)||(f.end&&!span(f.day,f.time,f.end))){msg="Это время уже заняли, выбери другое.";say(L.taken)}
+  else if(!okRange(f.day,f.time,f.end||f.time+1)){msg="Это время уже заняли, выбери другое.";say(L.taken)}
   else if(online){submit();return}
   else{const ed=!!editing;showInfo=!ed;done={...f,place:f.place.trim(),id:editing||state.next++};
    state.books=[...state.books.filter(v=>v.id!==done.id),done];
@@ -839,7 +855,7 @@ document.addEventListener("click",e=>{
  if(b.id==="tOwner"||b.id==="tFriend")sync(true);
 });
 let missN=0,missT=0;
-for(const d of [$("pwd"),$("info")])d.addEventListener("click",e=>{if(e.target!==e.currentTarget)return;const r=e.currentTarget.getBoundingClientRect();if(e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom)return;bonk(d);missN++;clearTimeout(missT);missT=setTimeout(()=>{missN=0},8000);if(missN>=3){missN=0;say(L.serious)}});
+for(const d of [$("pwd"),$("info"),$("one")])d.addEventListener("click",e=>{if(e.target!==e.currentTarget)return;const r=e.currentTarget.getBoundingClientRect();if(e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom)return;bonk(d);missN++;clearTimeout(missT);missT=setTimeout(()=>{missN=0},8000);if(missN>=3){missN=0;say(L.serious)}});
 // admin password (client-side only: keeps friends out of the tab, not real security)
 const h53=(s,seed=0)=>{let a=0xdeadbeef^seed,b=0x41c6ce57^seed;for(let i=0,c;i<s.length;i++){c=s.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}a=Math.imul(a^(a>>>16),2246822507)^Math.imul(b^(b>>>13),3266489909);b=Math.imul(b^(b>>>16),2246822507)^Math.imul(a^(a>>>13),3266489909);return 4294967296*(2097151&b)+(a>>>0)};
 const ADM=1666245587350184;
@@ -858,7 +874,7 @@ paintMute();
 // скрытый вход: пять быстрых нажатий на часы в панели задач
 let ck=0,ckT=0,mk=0,mkT=0;
 $("clock").addEventListener("click",()=>{ck++;clearTimeout(ckT);ckT=setTimeout(()=>{ck=0},2000);if(ck>=5){ck=0;if(admOk()&&(!online||admPw))$("tOwner").click();else openPw()}});
-document.addEventListener("change",e=>{if(e.target.id==="demo"){demo=e.target.value;render();return}if(e.target.id==="range"){range=e.target.checked;f.end=null;msg="";if(range)say(L.rng);render()}});
+document.addEventListener("change",e=>{if(e.target.id==="demo"){demo=e.target.value;render();return}});
 const tick=()=>{$("clock").textContent=new Date().toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"})};tick();setInterval(tick,15000);
 if(matchMedia("(prefers-reduced-motion: reduce)").matches)setTimeout(greet,1200);
 render();fitScreen();

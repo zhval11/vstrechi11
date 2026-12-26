@@ -17,12 +17,11 @@ const own = ({ token, ...rest }) => rest;
 function shut(s, d, h) {
   return d in s.blocked || (s.closed[d] || []).includes(h);
 }
+// перед каждой встречей занят ещё один час (дорога); друзьям это не показывается
 function free(s, d, time, end, exceptId) {
-  for (let h = time; h < (end || time + 1); h++) {
-    if (shut(s, d, h)) return false;
-    if (s.books.some((b) => b.id !== exceptId && b.day === d && h >= b.time && h < L.endOf(b))) return false;
-  }
-  return true;
+  const e = end || time + 1;
+  for (let h = time; h < e; h++) if (shut(s, d, h)) return false;
+  return !s.books.some((b) => b.id !== exceptId && b.day === d && time - 1 < L.endOf(b) && b.time - 1 < e);
 }
 
 module.exports = async (req, res) => {

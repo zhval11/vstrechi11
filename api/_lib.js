@@ -55,12 +55,15 @@ const whenText = (b) => `${b.time}:00` + (b.end ? `–${b.end}:00` : "");
 const dayText = (day) =>
   new Date(day + "T12:00:00Z").toLocaleDateString("ru-RU", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" });
 
+// в календаре встреча начинается на час раньше (время на дорогу), а в названии стоит настоящее время
+const title = (b) => `Встреча в ${b.time}:00: ${b.name}`;
+const details = (b) => `${actText(b)}\nВстреча ${whenText(b)}, в календаре начало на час раньше: время на дорогу.`;
 function gcal(b) {
   const p = new URLSearchParams({
     action: "TEMPLATE",
-    text: "Встреча: " + b.name,
-    dates: stamp(utc(b.day, b.time)) + "/" + stamp(utc(b.day, endOf(b))),
-    details: actText(b),
+    text: title(b),
+    dates: stamp(utc(b.day, Math.max(b.time - 1, 0))) + "/" + stamp(utc(b.day, endOf(b))),
+    details: details(b),
   });
   return "https://calendar.google.com/calendar/render?" + p;
 }
@@ -74,10 +77,10 @@ function ics(books) {
       "BEGIN:VEVENT",
       `UID:vstrechi-${b.id}@vstrechi`,
       `DTSTAMP:${now}`,
-      `DTSTART:${stamp(utc(b.day, b.time))}`,
+      `DTSTART:${stamp(utc(b.day, Math.max(b.time - 1, 0)))}`,
       `DTEND:${stamp(utc(b.day, endOf(b)))}`,
-      `SUMMARY:${esc("Встреча: " + b.name)}`,
-      `DESCRIPTION:${esc(actText(b))}`,
+      `SUMMARY:${esc(title(b))}`,
+      `DESCRIPTION:${esc(details(b))}`,
       "END:VEVENT"
     );
   }
