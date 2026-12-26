@@ -318,8 +318,14 @@ const SND={err:new Audio("data:audio/mpeg;base64,SUQzBAAAAAABcVRYWFgAAAASAAADbWF
 function snd(k){if(muted)return;try{const a=SND[k];a.currentTime=0;const p=a.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}}
 function paintMute(){const b=$("mute");b.textContent=muted?"🔇":"🔊";b.setAttribute("aria-label",muted?"Звук выключен":"Звук включён")}
 function bonk(d=$("pwd")){snd("err");d.classList.remove("blink");void d.offsetWidth;d.classList.add("blink")}
-function unsay(){clearTimeout(sayT);$("bubble").classList.remove("on")}
-function say(t,ms){snd("pop");const b=$("bubble");b.textContent=t;b.classList.add("on");clearTimeout(sayT);sayT=setTimeout(()=>b.classList.remove("on"),ms||4500)}
+function unsay(){pend=null;clearTimeout(sayT);$("bubble").classList.remove("on")}
+// облачко ждёт, пока персонаж полностью появится (старт и пиксельные переходы)
+let palGate=true,pend=null;
+function ungate(){palGate=false;if(pend){const [t,ms]=pend;pend=null;say(t,ms)}}
+function say(t,ms){
+ let off=false;try{off=pOff}catch(e){}
+ if(palGate&&!off){pend=[t,ms];return}
+ snd("pop");const b=$("bubble");b.textContent=t;b.classList.add("on");clearTimeout(sayT);sayT=setTimeout(()=>b.classList.remove("on"),ms||4500)}
 // character: frames 0-4 intro (once), 5-8 idle loop on top of frame 4's pose
 const IDLE=[[5,2000],[6,160],[5,1500],[7,1100],[8,1100],[5,2200],[6,160],[5,900],[6,160]];
 let palT=0;
@@ -327,7 +333,7 @@ let curF=0;
 const frameAt=i=>{curF=i;$("pal").style.backgroundPosition=(i/8*100)+"% 0"};
 let palReady=false;
 function palIdle(k=0){
- if(!palReady){palReady=true;setTimeout(()=>Object.keys(CLIPS).forEach(loadClip),1500)}
+ if(!palReady){palReady=true;ungate();setTimeout(()=>Object.keys(CLIPS).forEach(loadClip),1500)}
  const [f,ms]=IDLE[k%IDLE.length];frameAt(f);palT=setTimeout(()=>palIdle(k+1),ms)}
 // intro: pixel-resolve appearance of frame 0, pause, slow arm-cross (frames 1-4), pause, then idle
 const PAUSE=2000;
@@ -402,10 +408,10 @@ async function palReact(k){
  if(clip&&mode==="clip"&&clipKey===k)return;
  const my=++rid;clearTimeout(palT);clearTimeout(clipT);
  if(mode==="trans")snapIdle();
- const from=mode,pal=$("pal"),cl=$("clip");mode="trans";
+ const from=mode,pal=$("pal"),cl=$("clip");mode="trans";palGate=true;
  const target=clip?await loadClip(k):null;
  if(my!==rid)return;
- if(clip&&!target){if(from==="idle"){mode="idle";palIdle()}return}
+ if(clip&&!target){if(from==="idle"){mode="idle";palIdle()}ungate();return}
  // 1. current figure dissolves
  if(from==="idle"){
   if(!sprUrl){const m=/url\("?([^")]+)"?\)/.exec(getComputedStyle(pal).backgroundImage);sprUrl=m?m[1]:""}
@@ -424,7 +430,7 @@ async function palReact(k){
   cl.style.backgroundImage=`url("${clip.src}")`;cl.style.backgroundPosition="0% 0";
   cl.classList.add("on","ap");
   if(!await pix(cl,target,0,5,"in",my,()=>cl.classList.remove("ap")))return;
-  mode="clip";
+  mode="clip";ungate();
   const t0=Date.now();
   const step=i=>{
    const [f,ms]=clip.loop[i%clip.loop.length];clipF=f;cl.style.backgroundPosition=(f/4*100)+"% 0";
@@ -436,10 +442,10 @@ async function palReact(k){
   if(my!==rid)return;
   const fin=()=>{pal.classList.remove("ap");frameAt(5)};
   if(si){if(!await pix(pal,si,5,9,"in",my,fin))return}else fin();
-  mode="idle";palIdle();
+  mode="idle";palIdle();ungate();
  }
 }
-if(matchMedia("(prefers-reduced-motion: reduce)").matches)frameAt(5);else palIntro();
+if(matchMedia("(prefers-reduced-motion: reduce)").matches){frameAt(5);ungate()}else palIntro();
 const L={off:"А че мы балуемся то?",greet:"Давай увидимся, хоть на пару часов!",hint1:"Выбери денек, друг!",hint2:"Тут внизу тыкни!",t1:"Тут можно выбрать время!",t2:"Если есть понимание, укажи интервал",t3:"Еще чутка осталось, ты молодец.",start:"Че запускать собрался?",cancel:"Отменил. Я не обиделся. Почти.",book:"Добро!",unfinished:"Не все так продуманно",day:"Супер, подойдет!",how:"Как долго?",d1:"Час? Ну ты и деловая колбаса!",d2:"Два часа? Ну, хоть так",d3:"Три часа? Нормалек!",d4:"Вот это я понимаю!",confirm:"Все в силе?",noName:"Вы хто такие?",taken:"Давай в другое время",net:"Чет тут траблы какие-то, можешь написать мне в тг.",mine:"Вот что пока у нас есть",change:"Поменялись планы?",saved:"Кайф!",again:"Конечно, буду только рад!",ok:"Я знал, что ты способный!",closeWin:"Йоу, ну ты че тут удумал?",muteOn:"Завалил!",muteOff:"Развалил!",powerOn:"Другое дело!",serious:"Ты серьезно?",admin:"Дарова, Валян!",badPw:"Ты че тупишь?",copied:"Капец как удобно, скажи?"};
 const SAY={bar:"Мы только по одному пиву, правда?",food:"Тока не \"Ход дог мастер\"",sport:"Точно? Уверен?",home:"Идеально и без заморочек. Чур не у меня!",own:"Очень необычно, зайка!"};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
@@ -791,7 +797,7 @@ document.addEventListener("click",e=>{
  if("test" in x){const o=$("testres");o.textContent="Отправляю…";api({a:"atest",pw:admPw}).then(j=>{o.textContent=(j.tg===true?"Telegram: отправлено, проверь бота. ":j.tg?"Telegram: "+j.tg+". ":"")+(j.ntfy===true?"ntfy: отправлено.":j.ntfy?"ntfy: ошибка.":"")}).catch(()=>{o.textContent="Нет связи с сервером."});return}
  if("refresh" in x){sync(true);return}
  if(x.copy){try{navigator.clipboard.writeText(x.copy);say(L.copied)}catch(e){}return}
- if(x.act){f.act=f.act===x.act?null:x.act;msg="";if(f.act)say(SAY[f.act]);palReact(f.act);render();if(f.act==="own"&&$("own"))$("own").focus();return}
+ if(x.act){f.act=f.act===x.act?null:x.act;msg="";palReact(f.act);if(f.act)say(SAY[f.act]);render();if(f.act==="own"&&$("own"))$("own").focus();return}
  if(b.id==="pwr"){pOff?powerOn():powerOff();return}
  if(b.id==="pwok"){tryPw();return}
  if(b.id==="pwno"||b.id==="pwx"){$("pwd").close();return}
